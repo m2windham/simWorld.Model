@@ -1,0 +1,24 @@
+# The outfit kit: worn shells for the garments a settler's body does not already show (the parka and
+# the tribal robe; the body itself is the shirt and trousers). Built by swm/kit_build.py; delivered to
+# the Host's Assets/Resources/Models/ with their sidecars, as defName families: the Host's PawnGear hangs
+# Apparel_<Def>_<v> on the torso socket and picks the variant by the pawn's id.
+recipe = "kit_outfit"
+seed = 4200
+# Combined triangle cap per piece (no collision child: a worn shell is never collided with).
+max_triangles = 800
+pieces = [
+  "Apparel_Parka_a",
+  "Apparel_Parka_b",
+  "Apparel_Parka_c",
+  "Apparel_Parka_d",
+  "Apparel_TribalRobe_a",
+  "Apparel_TribalRobe_b",
+  "Apparel_TribalRobe_c",
+  "Apparel_TribalRobe_d",
+]
+
+# Authored in Human_a's model space (recipes/kit_outfit.py); its torso socket, from the Host's
+# Human_a.sockets.json, is where every piece is hung back.
+[attach]
+socket = "torso"
+socket_position = [0.0, 0.53, -0.01381]
