@@ -1,0 +1,22 @@
+# The house kit: pieces the Host lays over the houses it already draws (simWorld.Host
+# Assets/Scripts/RoofKit.cs). Built by swm/kit_build.py; delivered to the Host's
+# Assets/Resources/Kits/House/, not Resources/Models: a kit piece is not a defName.
+recipe = "kit_house"
+seed = 4100
+# Combined triangle cap per piece (no collision child: the Host never collides with kit pieces).
+max_triangles = 700
+pieces = [
+  "Kit_Roof_Thatch_Slope",
+  "Kit_Roof_Thatch_Ridge",
+  "Kit_Roof_Tile_Slope",
+  "Kit_Roof_Tile_Ridge",
+  "Kit_Roof_Slate_Slope",
+  "Kit_Roof_Slate_Ridge",
+  "Kit_Roof_Barge",
+  "Kit_Roof_Gable_Daub",
+  "Kit_Roof_Gable_Stone",
+  "Kit_Chimney",
+  "Kit_Wall_WindowShutter",
+  "Kit_Wall_WindowSash",
+  "Kit_Wall_CornerPost",
+]
