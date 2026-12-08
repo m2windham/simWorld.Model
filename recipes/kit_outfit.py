@@ -60,6 +60,9 @@ def octagon(hx: float, zf: float, zb: float, c: float, y, cx: float = 0.0, cz: f
     """Eight points of a chamfered rectangle around (cx, cz): half-width hx, front face at zf (< 0),
     back face at zb, corners cut by c. `y` is one height for all eight, or a function of (x, z) for a
     ring whose edge rises and falls. Ordered front-left round to the back and back again."""
+    # A chamfer can never be deeper than half the ring, or the outline crosses itself (Unity then
+    # discards the cap polygon at import).
+    c = min(c, 0.45 * (zb - zf), 0.9 * hx)
     pts = [
         (-hx + c, zf), (hx - c, zf), (hx, zf + c), (hx, zb - c),
         (hx - c, zb), (-hx + c, zb), (-hx, zb - c), (-hx, zf + c),

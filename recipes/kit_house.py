@@ -57,15 +57,17 @@ class Builder:
         self.face([p[1], p[5], p[7], p[3]], swatch, shade)  # x1
 
     def prism_x(self, x0, x1, profile, swatch, shades):
-        """Extrude a closed (z, y) profile along x. `shades` is one shade per profile edge."""
+        """Extrude a closed (z, y) profile along x. `shades` is one shade per profile edge; `swatch` is one
+        swatch, or one per profile edge (the ends take the first)."""
         n = len(profile)
+        sw = [swatch] if isinstance(swatch, str) else list(swatch)
         a = [self.v(x0, y, z) for z, y in profile]
         b = [self.v(x1, y, z) for z, y in profile]
         for i in range(n):
             j = (i + 1) % n
-            self.face([a[i], a[j], b[j], b[i]], swatch, shades[i % len(shades)])
-        self.face(list(reversed(a)), swatch, shades[0])
-        self.face(b, swatch, shades[0])
+            self.face([a[i], a[j], b[j], b[i]], sw[i % len(sw)], shades[i % len(shades)])
+        self.face(list(reversed(a)), sw[0], shades[0])
+        self.face(b, sw[0], shades[0])
 
     def prism_z(self, z0, z1, profile, swatch, shades):
         """Extrude a closed (x, y) profile along z."""
@@ -102,17 +104,20 @@ def thatch_slope(rng: random.Random) -> Builder:
             x1 = x0 + 1 / strips
             t = 0.18 + rng.uniform(-0.01, 0.01)
             prof = [(z0, 0.0), (z0, t * 0.55), (z0 + 0.025, t * 0.85), (z0 + 0.07, t), (z1, t * 0.7), (z1, 0.0)]
-            # edges: lip, nose, shoulder, coat, back, underside
-            b.prism_x(x0, x1, prof, "thatch", [1, 1, 2, 3, 2, 1])
+            # edges: lip, nose, shoulder, coat, back, underside. Weathered straw, not new gold: a
+            # thatch a few winters old dulls to a grey-brown (light wattle on the coat, daub where
+            # it catches the sky), darkest at the cut ends of each course, where the straw ends
+            # face out and hold the damp.
+            b.prism_x(x0, x1, prof, ["wattle", "wattle", "daub", "wattle", "wattle", "wattle"], [0, 1, 0, 4, 3, 0])
     return b
 
 
 def thatch_ridge(rng: random.Random) -> Builder:
     """A wrapped ridge roll with two hazel bands across it, as a ridged thatch is finished."""
     b = Builder()
-    b.half_cylinder_x(-0.5, 0.5, 0.17, 6, "thatch", [3, 3, 2, 2, 3, 3, 1], y0=-0.04)
+    b.half_cylinder_x(-0.5, 0.5, 0.17, 6, "wattle", [4, 4, 3, 3, 4, 4, 1], y0=-0.04)
     for xc in (-0.25, 0.25):
-        b.half_cylinder_x(xc - 0.03, xc + 0.03, 0.19, 6, "wattle", [1], y0=-0.04)
+        b.half_cylinder_x(xc - 0.03, xc + 0.03, 0.19, 6, "timber_dark", [3], y0=-0.04)
     return b
 
 
@@ -169,9 +174,10 @@ def slate_slope(rng: random.Random) -> Builder:
             if x1 - x0 < 0.02:
                 continue
             gap = 0.008
-            # Slate is dark blue-grey: the darker end of the stone swatch, a few slates off-colour.
-            swatch = "granite" if rng.random() < 0.15 else "stone_wall"
-            shade = rng.choice([0, 1, 1, 2]) if swatch == "stone_wall" else rng.choice([0, 1])
+            # Slate is dark blue-grey (Welsh slate, about #505A62), each slate a little off its
+            # neighbours: cool steel grey and the darker blue-grey of glass, never a warm stone.
+            swatch = "ore_steel" if rng.random() < 0.3 else "glass"
+            shade = rng.choice([2, 3, 3, 4]) if swatch == "glass" else 0
             t0, t1 = 0.045, 0.02
             p = [
                 b.v(x0 + gap, 0.0, z0), b.v(x1 - gap, 0.0, z0), b.v(x1 - gap, t0, z0), b.v(x0 + gap, t0, z0),
