@@ -364,12 +364,12 @@ def robe_d(rng: random.Random) -> Builder:
 
 
 PIECES = {
-    "Apparel_Parka_a": parka_a,
-    "Apparel_Parka_b": parka_b,
-    "Apparel_Parka_c": parka_c,
-    "Apparel_Parka_d": parka_d,
-    "Apparel_TribalRobe_a": robe_a,
-    "Apparel_TribalRobe_b": robe_b,
-    "Apparel_TribalRobe_c": robe_c,
-    "Apparel_TribalRobe_d": robe_d,
+    "Apparel_Parka_Worn_a": parka_a,
+    "Apparel_Parka_Worn_b": parka_b,
+    "Apparel_Parka_Worn_c": parka_c,
+    "Apparel_Parka_Worn_d": parka_d,
+    "Apparel_TribalRobe_Worn_a": robe_a,
+    "Apparel_TribalRobe_Worn_b": robe_b,
+    "Apparel_TribalRobe_Worn_c": robe_c,
+    "Apparel_TribalRobe_Worn_d": robe_d,
 }
