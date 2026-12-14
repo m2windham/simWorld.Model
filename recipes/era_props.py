@@ -120,17 +120,17 @@ def bed_stone_age(rng: random.Random) -> Prop:
 
 def bed_farming(rng: random.Random) -> Prop:
     p = Prop()
-    # A low frame of split timber on four stubby legs.
+    # A low frame of round poles lashed on four stubby log legs, as a farming village could make it.
     for x in (-0.38, 0.38):
         for z in (-0.82, 0.82):
-            p.box(x - 0.05, x + 0.05, 0.0, 0.24 if z < 0 else 0.2, z - 0.05, z + 0.05, "timber_dark", 2)
+            p.cyl_y(x, z, 0.055, 0.0, 0.24 if z < 0 else 0.2, "bark", 1, seg=5, top=2)
     for x in (-0.38, 0.38):
-        p.box(x - 0.04, x + 0.04, 0.12, 0.2, -0.78, 0.78, "plank", 1)
+        p.cyl_z(-0.84, 0.84, x, 0.16, 0.045, "bark", 1, seg=5)
     for z in (-0.82, 0.82):
-        p.box(-0.34, 0.34, 0.12, 0.2, z - 0.04, z + 0.04, "plank", 1)
+        p.cyl_x(-0.4, 0.4, 0.16, z, 0.04, "bark", 1, seg=5)
     # A linen tick stuffed with straw, plump in the middle, and a wool blanket over the lower half.
     p.box(-0.35, 0.35, 0.18, 0.3, -0.78, 0.78, "plaster", 2, top=3)
-    p.box(-0.37, 0.37, 0.3, 0.33, -0.1 + _jitter(rng, 0.06), 0.8, rng.choice(["tunic", "wattle", "hide"]), 2, top=3)
+    p.box(-0.37, 0.37, 0.3, 0.33, -0.1 + _jitter(rng, 0.06), 0.8, rng.choice(["wattle", "hide", "leaf_dry"]), 2, top=3)
     p.box(-0.22, 0.22, 0.3, 0.38, -0.74, -0.52, "plaster", 3, top=4)
     return p
 
@@ -924,6 +924,310 @@ def apothecary_exotic(rng: random.Random) -> Prop:
     return p
 
 
+# ---------------------------------------------------------------- the remaining ages for batches 1 and 2
+
+
+def bed_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # An Egyptian or Near Eastern bed: a wooden frame on carved animal legs with a cord webbing, a
+    # footboard at the foot, a linen sheet, and a wooden headrest in place of a pillow.
+    for x in (-0.38, 0.38):
+        for z in (-0.82, 0.82):
+            p.cyl_y(x, z, 0.05, 0.0, 0.34, "timber_dark", 2, seg=5, r1=0.035, top=2)
+            p.box(x - 0.06, x + 0.06, 0.0, 0.04, z - 0.07, z + 0.05, "timber_dark", 1)
+        p.box(x - 0.035, x + 0.035, 0.26, 0.34, -0.86, 0.86, "plank", 2)
+    for z in (-0.86, 0.86):
+        p.box(-0.36, 0.36, 0.26, 0.34, z - 0.035, z + 0.035, "plank", 2)
+    p.box(-0.35, 0.35, 0.29, 0.31, -0.82, 0.82, "wattle", 3, top=3)
+    for i in range(7):
+        z = -0.72 + i * 0.24
+        p.box(-0.35, 0.35, 0.31, 0.315, z - 0.015, z + 0.015, "thatch", 2)
+    p.box(-0.33, 0.33, 0.31, 0.34, -0.5 + _jitter(rng, 0.05), 0.8, "plaster", 3, top=4)
+    p.box(-0.4, 0.4, 0.34, 0.62, 0.86, 0.9, "plank", 2, front=3)
+    for x in (-0.24, 0.0, 0.24):
+        p.box(x - 0.03, x + 0.03, 0.4, 0.58, 0.855, 0.86, rng.choice(["ore_gold", "tunic"]), 3)
+    p.box(-0.1, 0.1, 0.31, 0.34, -0.7, -0.6, "timber_dark", 2)
+    p.box(-0.025, 0.025, 0.34, 0.42, -0.67, -0.63, "timber_dark", 2)
+    p.prism_x(-0.12, 0.12, [(-0.7, 0.42), (-0.6, 0.42), (-0.58, 0.48), (-0.62, 0.44), (-0.68, 0.44), (-0.72, 0.48)], "timber_dark", [2, 3, 3, 3, 3, 3])
+    return p
+
+
+def bed_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A joined medieval bedstead: four tall posts carrying a tester, curtains hung round it and drawn back
+    # at the foot, a feather bed with a bolster at the head and a coverlet.
+    cloth = rng.choice(["cloth", "tunic", "leaf"])
+    for x in (-0.42, 0.42):
+        for z in (-0.86, 0.86):
+            p.box(x - 0.035, x + 0.035, 0.0, 1.5, z - 0.035, z + 0.035, "timber_dark", 2)
+        p.box(x - 0.03, x + 0.03, 0.18, 0.28, -0.84, 0.84, "timber_dark", 1)
+    for z in (-0.86, 0.86):
+        p.box(-0.4, 0.4, 0.18, 0.28, z - 0.03, z + 0.03, "timber_dark", 1)
+    p.box(-0.46, 0.46, 1.5, 1.58, -0.9, 0.9, cloth, 2, top=1)
+    p.box(-0.48, 0.48, 1.44, 1.5, -0.92, -0.86, cloth, 1)
+    p.box(-0.48, 0.48, 1.44, 1.5, 0.86, 0.92, cloth, 1)
+    p.box(-0.4, 0.4, 0.3, 1.44, -0.9, -0.88, cloth, 1)
+    for x in (-0.44, 0.44):
+        p.box(x - 0.01, x + 0.01, 0.3, 1.44, -0.86, -0.1, cloth, 2)
+        p.box(x - 0.04, x + 0.04, 0.3, 1.44, 0.62, 0.84, cloth, 2)
+    p.box(-0.38, 0.38, 0.26, 0.42, -0.84, 0.84, "plaster", 3, top=4)
+    p.cyl_x(-0.36, 0.36, 0.47, -0.72, 0.07, "plaster", 4, seg=6)
+    p.box(-0.4, 0.4, 0.42, 0.45, -0.45 + _jitter(rng, 0.05), 0.85, rng.choice(["berry", "headgear", "hide"]), 2, top=3)
+    return p
+
+
+def bed_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A sleeping pod of the coming age: a low rounded platform on a light strip, a deep pale mattress, and a
+    # shell hood curving up and over the head end with a soft light inside it.
+    p.box(-0.42, 0.42, 0.04, 0.18, -0.84, 0.84, "ore_silver", 2, top=3)
+    p.box(-0.38, 0.38, 0.0, 0.04, -0.8, 0.8, "blueprint", 4)
+    p.cyl_z(-0.84, 0.84, 0.0, 0.18, 0.06, "ore_silver", 2, seg=6)
+    p.box(-0.4, 0.4, 0.18, 0.32, -0.82, 0.82, "plaster", 4)
+    p.box(-0.41, 0.41, 0.32, 0.36, 0.0 + _jitter(rng, 0.05), 0.83, rng.choice(["tunic", "leaf", "berry"]), 3, top=4)
+    outer = [(-0.88 + 0.5 * (1 - math.cos(math.pi * i / 6)), 0.18 + 0.64 * math.sin(math.pi * i / 6)) for i in range(7)]
+    for i in range(6):
+        z0, y0 = outer[i]
+        z1, y1 = outer[i + 1]
+        p.prism_x(-0.44, 0.44, [(z0, y0), (z1, y1), (z1, y1 - 0.04), (z0, y0 - 0.04)], "plaster", [4])
+    p.box(-0.3, 0.3, 0.7, 0.71, -0.66, -0.56, "blueprint", 4)
+    for x in (-0.18, 0.18):
+        p.box(x - 0.15, x + 0.15, 0.32, 0.42, -0.78, -0.6, "plaster", 4)
+    return p
+
+
+def grave_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A farming people's grave: a long earth mound grown over with turf, a carved wooden post at the head,
+    # and pots of food and drink left at the foot for the dead.
+    p.mound(0.4, 0.26, 0.78, "moss", 2)
+    p.box(-0.06, 0.06, 0.0, 0.72 + _jitter(rng, 0.05), -0.86, -0.78, "bark", 1, top=2)
+    for y in (0.4, 0.52, 0.64):
+        p.box(-0.065, 0.065, y, y + 0.03, -0.865, -0.775, "wood_pale", 2)
+    for x in (-0.18, 0.12):
+        p.cyl_y(x, 0.8, 0.06, 0.0, 0.12, "daub", 2, seg=6, r1=0.05)
+        p.cyl_y(x, 0.8, 0.045, 0.115, 0.12, "berry", 2, seg=6)
+    return p
+
+
+def grave_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman grave marker: an altar-shaped stone (a cippus) on a plinth at the head, with its moulded top
+    # and side rolls and a panel for the inscription, over a plot edged with low stones.
+    p.box(-0.34, 0.34, 0.0, 0.06, -0.8, 0.8, "soil", 2, top=2)
+    for x in (-0.34, 0.34):
+        p.box(x - 0.04, x + 0.04, 0.0, 0.08, -0.8, 0.8, "limestone", 2, top=3)
+    p.box(-0.3, 0.3, 0.0, 0.08, 0.72, 0.8, "limestone", 2, top=3)
+    p.box(-0.26, 0.26, 0.0, 0.12, -0.88, -0.66, "limestone", 2, top=3)
+    p.box(-0.2, 0.2, 0.12, 0.62, -0.84, -0.7, "limestone", 3, front=3)
+    p.box(-0.23, 0.23, 0.62, 0.68, -0.86, -0.68, "limestone", 3, top=4)
+    for x in (-0.17, 0.17):
+        p.cyl_z(-0.86, -0.68, x, 0.72, 0.045, "limestone", 3, seg=6)
+    p.box(-0.14, 0.14, 0.3, 0.52, -0.705, -0.695, "stone_wall", 2)
+    p.prism_z(-0.705, -0.695, [(-0.14, 0.26), (0.14, 0.26), (0.0, 0.2)], "leaf", [3])
+    return p
+
+
+def grave_lawn(rng: random.Random) -> Prop:
+    p = Prop()
+    # A lawn cemetery plot: level grass with a bronze plaque set flush in a granite surround at the head,
+    # and a small vase of flowers beside it.
+    p.box(-0.36, 0.36, 0.0, 0.03, -0.82, 0.82, "leaf", 2, top=3)
+    p.box(-0.24, 0.24, 0.0, 0.05, -0.8, -0.56, "granite", 2, top=3)
+    p.box(-0.18, 0.18, 0.05, 0.06, -0.76, -0.6, "copper", 3)
+    p.box(-0.14, 0.14, 0.06, 0.065, -0.7, -0.66, "copper", 1)
+    p.cyl_y(0.3, -0.68, 0.03, 0.03, 0.14, "copper", 2, seg=6)
+    for i in range(4):
+        p.cyl_y(0.3 + _jitter(rng, 0.03), -0.68 + _jitter(rng, 0.03), 0.025, 0.14, 0.2, rng.choice(["berry", "ore_gold", "plaster"]), 3, seg=5)
+    return p
+
+
+def grave_natural(rng: random.Random) -> Prop:
+    p = Prop()
+    # A natural burial of the coming age: a grassed plot under a young tree planted for the dead, with a
+    # small flat stone at its foot and a faint light set in it.
+    p.box(-0.36, 0.36, 0.0, 0.03, -0.82, 0.82, "moss", 2, top=3)
+    p.cyl_y(0.0, -0.6, 0.03, 0.03, 0.62, "bark", 1, seg=5)
+    h = rng.uniform(1.15, 1.35)
+    p.cyl_y(0.0, -0.6, 0.18, 0.55, 0.85, "leaf", 2, seg=7, r1=0.24, top=3)
+    p.cyl_y(0.0, -0.6, 0.24, 0.85, h, "leaf", 3, seg=7, r1=0.08, top=3)
+    p.box(-0.12, 0.12, 0.03, 0.06, -0.36, -0.24, "granite", 2, top=3)
+    p.box(-0.08, 0.08, 0.06, 0.065, -0.32, -0.28, "blueprint", 4)
+    return p
+
+
+def research_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A farming village's reckoning: a notched calendar post for the seasons, clay counting tokens in a
+    # bowl, tally sticks on a woven mat, and the sheaf the reckoning is for.
+    p.box(-0.42, 0.42, 0.0, 0.015, -0.36, 0.3, "wattle", 2, top=3)
+    p.box(-0.05, 0.05, 0.0, 0.92, 0.32, 0.42, "wood_pale", 2, top=3)
+    for k in range(9):
+        y = 0.16 + k * 0.08
+        p.box(-0.055, 0.0, y, y + 0.02, 0.315, 0.32, "bark", 1)
+    p.cyl_y(-0.2, -0.1, 0.1, 0.015, 0.1, "daub", 2, seg=7, r1=0.12)
+    for i in range(6):
+        p.cyl_y(-0.2 + _jitter(rng, 0.06), -0.1 + _jitter(rng, 0.06), 0.02, 0.1, 0.13, "sandstone", 2, seg=4)
+    for i in range(5):
+        x = 0.06 + i * 0.05
+        p.box(x - 0.01, x + 0.01, 0.015, 0.035, -0.28, -0.02, "wood_pale", 3)
+    p.cyl_y(0.3, 0.12, 0.06, 0.0, 0.5, "thatch", 2, seg=6, r1=0.1)
+    p.cyl_y(-0.32, 0.12, 0.1, 0.0, 0.18, "bark", 1, seg=6, top=2)
+    return p
+
+
+def research_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Bronze Age scribe's place: a mud-brick bench with clay tablets drying on a board, a reed stylus, a
+    # jar of water to keep the clay soft, a basket of finished tablets and a reed-mat stool.
+    p.box(-0.44, 0.44, 0.0, 0.42, 0.06, 0.4, "sandstone", 2, top=3)
+    p.box(-0.42, 0.42, 0.42, 0.44, 0.1, 0.36, "plank", 2, top=3)
+    for i in range(4):
+        x = -0.34 + i * 0.16
+        p.box(x - 0.05, x + 0.05, 0.44, 0.465, 0.14 + _jitter(rng, 0.02), 0.26, "daub", 3, top=3)
+    p.box(-0.01, 0.12, 0.45, 0.455, 0.27, 0.3, "wood_pale", 2)
+    p.box(-0.44, 0.44, 0.0, 0.7, 0.4, 0.46, "sandstone", 1, top=2)
+    for i in range(5):
+        x = -0.36 + i * 0.17
+        p.box(x - 0.06, x + 0.06, 0.48, 0.62, 0.38, 0.4, "daub", 2)
+    p.cyl_y(0.34, -0.14, 0.07, 0.0, 0.3, "roof_tile", 2, seg=7, r1=0.05)
+    p.cyl_y(0.34, -0.14, 0.05, 0.3, 0.34, "roof_tile", 1, seg=6)
+    p.cyl_y(-0.32, -0.22, 0.12, 0.0, 0.16, "wattle", 2, seg=8, r1=0.13)
+    p.box(-0.38, -0.26, 0.16, 0.2, -0.26, -0.18, "daub", 3)
+    p.cyl_y(0.0, -0.22, 0.13, 0.0, 0.16, "thatch", 2, seg=8, top=3)
+    return p
+
+
+def research_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Greek or Roman study: a stone-footed table with a scroll unrolled on it and a set of wax tablets, a
+    # round leather case of scrolls, a bronze armillary sphere on a stand, and a folding stool.
+    p.box(-0.42, 0.42, 0.62, 0.66, -0.06, 0.34, "plank", 2, top=3)
+    for x in (-0.36, 0.36):
+        p.box(x - 0.04, x + 0.04, 0.0, 0.62, 0.0, 0.28, "limestone", 3)
+        p.box(x - 0.06, x + 0.06, 0.0, 0.05, -0.02, 0.3, "limestone", 2)
+    p.box(-0.24, 0.12, 0.66, 0.665, 0.04, 0.2, "plaster", 4)
+    for x in (-0.25, 0.13):
+        p.cyl_z(0.03, 0.21, x, 0.68, 0.02, "plaster", 3, seg=5)
+    p.box(0.18, 0.36, 0.66, 0.69, 0.02, 0.26, "timber_dark", 2, top=1)
+    p.box(0.2, 0.34, 0.69, 0.7, 0.04, 0.24, "leaf_dry", 2)
+    p.cyl_y(-0.36, -0.28, 0.09, 0.0, 0.3, "hide", 2, seg=8)
+    for i in range(5):
+        p.cyl_y(-0.36 + _jitter(rng, 0.04), -0.28 + _jitter(rng, 0.04), 0.022, 0.3, 0.38, "plaster", 3, seg=5)
+    p.cyl_y(0.32, -0.26, 0.06, 0.0, 0.03, "copper", 2, seg=6)
+    p.cyl_y(0.32, -0.26, 0.012, 0.03, 0.62, "copper", 2, seg=4)
+    p.cyl_y(0.32, -0.26, 0.12, 0.74, 0.75, "copper", 3, seg=10)
+    p.cyl_x(0.315, 0.325, 0.745, -0.26, 0.12, "copper", 3, seg=10)
+    p.cyl_z(-0.265, -0.255, 0.32, 0.745, 0.12, "copper", 3, seg=10)
+    p.cyl_y(0.32, -0.26, 0.03, 0.72, 0.77, "ore_gold", 3, seg=6)
+    p.box(-0.12, 0.12, 0.34, 0.37, -0.36, -0.22, "hide", 2)
+    for x in (-0.1, 0.1):
+        p.box(x - 0.012, x + 0.012, 0.0, 0.34, -0.38, -0.2, "copper", 1)
+    return p
+
+
+def research_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A study of the coming age: a round white table whose top shows a lit model hanging in the air above
+    # it, and a moulded chair.
+    p.cyl_y(0.0, 0.1, 0.08, 0.0, 0.66, "plaster", 3, seg=8, r1=0.06)
+    p.cyl_y(0.0, 0.1, 0.36, 0.66, 0.72, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.1, 0.33, 0.72, 0.725, "glass", 1, seg=12)
+    for k, r in enumerate((0.16, 0.12, 0.07)):
+        p.cyl_y(0.0, 0.1, r, 0.86 + k * 0.1, 0.875 + k * 0.1, "blueprint", 4, seg=10)
+    p.cyl_y(0.0, 0.1, 0.012, 0.725, 1.1, "blueprint", 4, seg=4)
+    p.cyl_y(0.0, -0.34, 0.1, 0.0, 0.03, "ore_silver", 2, seg=8)
+    p.cyl_y(0.0, -0.34, 0.025, 0.03, 0.4, "ore_silver", 3, seg=5)
+    p.box(-0.16, 0.16, 0.4, 0.46, -0.44, -0.24, "plaster", 4)
+    p.prism_x(-0.16, 0.16, [(-0.46, 0.46), (-0.42, 0.46), (-0.4, 0.78), (-0.46, 0.74)], "plaster", [4])
+    return p
+
+
+def dining_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A farming household's meal: a low plank table on squat legs with earthenware bowls, a flat loaf and a
+    # jug of milk, two log stools, and a reed mat underneath.
+    p.box(-0.42, 0.42, 0.0, 0.01, -0.36, 0.32, "wattle", 2, top=3)
+    p.box(-0.32, 0.32, 0.3, 0.35, -0.16, 0.18, "plank", 2, top=3)
+    for x in (-0.26, 0.26):
+        for z in (-0.12, 0.14):
+            p.box(x - 0.035, x + 0.035, 0.0, 0.3, z - 0.035, z + 0.035, "bark", 1)
+    for x in (-0.16, 0.12):
+        p.cyl_y(x, -0.06, 0.06, 0.35, 0.4, "daub", 2, seg=6, r1=0.075)
+    p.cyl_y(0.02, 0.1, 0.08, 0.35, 0.38, "thatch", 3, seg=7)
+    p.cyl_y(0.22, 0.08, 0.04, 0.35, 0.5, "daub", 2, seg=6, r1=0.03)
+    for x in (-0.18, 0.18):
+        p.cyl_y(x + _jitter(rng, 0.03), -0.34, 0.08, 0.0, 0.22, "bark", 1, seg=6, top=3)
+    return p
+
+
+def dining_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # An Egyptian household meal: a small pedestal table heaped with loaves and fruit, a tall beer jar on a
+    # ring stand, low stools with woven seats, all on a reed mat.
+    p.box(-0.42, 0.42, 0.0, 0.01, -0.36, 0.34, "thatch", 2, top=3)
+    p.cyl_y(0.0, 0.02, 0.06, 0.01, 0.4, "timber_dark", 2, seg=6, r1=0.04)
+    p.cyl_y(0.0, 0.02, 0.2, 0.4, 0.44, "plank", 3, seg=10)
+    for i in range(5):
+        a = i * 1.25
+        p.cyl_y(0.1 * math.cos(a), 0.02 + 0.1 * math.sin(a), 0.045, 0.44, 0.5, "thatch", 3, seg=6)
+    p.cyl_y(0.0, 0.02, 0.05, 0.44, 0.54, "leaf", 3, seg=6, r1=0.02)
+    p.cyl_y(0.32, 0.22, 0.06, 0.01, 0.06, "roof_tile", 1, seg=6)
+    p.cyl_y(0.32, 0.22, 0.08, 0.06, 0.34, "roof_tile", 2, seg=7, r1=0.03)
+    for x in (-0.24, 0.2):
+        z = -0.28
+        p.box(x - 0.1, x + 0.1, 0.18, 0.22, z - 0.08, z + 0.08, "wattle", 3, top=3)
+        for dx in (-0.08, 0.08):
+            for dz in (-0.06, 0.06):
+                p.box(x + dx - 0.012, x + dx + 0.012, 0.0, 0.18, z + dz - 0.012, z + dz + 0.012, "timber_dark", 1)
+    return p
+
+
+def dining_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman dinner: a dining couch to recline on, with its mattress, cushions and raised head end, a small
+    # round three-legged table in front with dishes, and a bronze wine mixing bowl.
+    cloth = rng.choice(["cloth", "tunic", "berry"])
+    for x in (-0.42, 0.42):
+        for z in (0.12, 0.42):
+            p.box(x - 0.03, x + 0.03, 0.0, 0.34, z - 0.03, z + 0.03, "timber_dark", 2)
+    p.box(-0.44, 0.44, 0.3, 0.36, 0.08, 0.46, "timber_dark", 2, top=3)
+    p.box(-0.43, 0.43, 0.36, 0.44, 0.09, 0.45, cloth, 2, top=3)
+    p.prism_z(0.09, 0.45, [(-0.46, 0.36), (-0.4, 0.36), (-0.4, 0.5), (-0.46, 0.62)], "timber_dark", [2, 3, 3, 2])
+    for x in (-0.3, -0.06):
+        p.box(x - 0.08, x + 0.08, 0.44, 0.52, 0.28, 0.42, cloth, 3)
+    p.cyl_y(0.0, -0.18, 0.16, 0.4, 0.43, "limestone", 3, seg=10)
+    for a in (0.5, 2.6, 4.7):
+        p.box(0.11 * math.cos(a) - 0.015, 0.11 * math.cos(a) + 0.015, 0.0, 0.4,
+              -0.18 + 0.11 * math.sin(a) - 0.015, -0.18 + 0.11 * math.sin(a) + 0.015, "copper", 2)
+    for x in (-0.06, 0.07):
+        p.cyl_y(x, -0.2, 0.05, 0.43, 0.45, "roof_tile", 3, seg=6)
+    p.cyl_y(0.0, -0.1, 0.03, 0.43, 0.5, "copper", 3, seg=5)
+    p.cyl_y(0.34, -0.3, 0.06, 0.0, 0.08, "copper", 2, seg=6)
+    p.cyl_y(0.34, -0.3, 0.06, 0.08, 0.28, "copper", 3, seg=8, r1=0.12)
+    p.cyl_y(0.34, -0.3, 0.11, 0.27, 0.28, "cloth", 1, seg=8)
+    return p
+
+
+def dining_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A table of the coming age: a round white pedestal table with a glass top and a lit centre, and two
+    # moulded shell chairs on single stems.
+    p.cyl_y(0.0, 0.0, 0.16, 0.0, 0.03, "ore_silver", 2, seg=10)
+    p.cyl_y(0.0, 0.0, 0.05, 0.03, 0.5, "plaster", 4, seg=8)
+    p.cyl_y(0.0, 0.0, 0.32, 0.5, 0.53, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.3, 0.53, 0.535, "glass", 3, seg=12)
+    p.cyl_y(0.0, 0.0, 0.05, 0.535, 0.6, "blueprint", 4, seg=8)
+    shell = rng.choice(["plaster", "tunic", "leaf"])
+    for x in (-0.22, 0.22):
+        z = -0.36
+        p.cyl_y(x, z, 0.08, 0.0, 0.02, "ore_silver", 2, seg=8)
+        p.cyl_y(x, z, 0.02, 0.02, 0.28, "ore_silver", 3, seg=5)
+        p.cyl_y(x, z, 0.12, 0.28, 0.33, shell, 3, seg=8, r1=0.13)
+        p.prism_x(x - 0.12, x + 0.12, [(z - 0.13, 0.32), (z - 0.08, 0.32), (z - 0.06, 0.58), (z - 0.12, 0.6)], shell, [3])
+    return p
+
+
 def blueprint_outline(width: float, depth: float, height: float):
     """The ghost outline every Blueprint_<X> uses: bars along the twelve edges of the footprint box."""
 
@@ -982,4 +1286,19 @@ FAMILIES = {
     "Apothecary_Industrial": apothecary_industrial,
     "Apothecary_Information": apothecary_modern,
     "Apothecary_Exotic": apothecary_exotic,
+    "Bed_Bronze": bed_bronze,
+    "Bed_Medieval": bed_medieval,
+    "Bed_Exotic": bed_exotic,
+    "Grave_Agrarian": grave_farming,
+    "Grave_Classical": grave_classical,
+    "Grave_Information": grave_lawn,
+    "Grave_Exotic": grave_natural,
+    "ResearchBench_Agrarian": research_farming,
+    "ResearchBench_Bronze": research_bronze,
+    "ResearchBench_Classical": research_classical,
+    "ResearchBench_Exotic": research_exotic,
+    "DiningTable_Agrarian": dining_farming,
+    "DiningTable_Bronze": dining_bronze,
+    "DiningTable_Classical": dining_classical,
+    "DiningTable_Exotic": dining_exotic,
 }
