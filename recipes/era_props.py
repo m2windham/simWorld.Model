@@ -17,7 +17,7 @@ dressed stone and terracotta; timber and iron; brick and cast iron; steel, plast
 shells with light strips), then palette and finish.
 
 - Bed: straw-and-hide pallet (Stone Age), lashed pole frame with a straw tick (farming), Egyptian bed on
-  animal legs with a headrest (Bronze), the shipped plank bed (Classical), a curtained four-poster
+  animal legs with a headrest (Bronze), the shipped plank bed (Classical), a bed under a celure canopy
   (Medieval), an iron bedstead (Industrial), an upholstered divan (Information), a hooded sleep pod.
 - Grave: earth mound under a cairn (Stone Age), turf mound with a carved post and offerings (farming),
   a standing stele (Bronze), a kerbed plot with a Roman cippus (Classical), a round-topped headstone
@@ -988,22 +988,27 @@ def bed_bronze(rng: random.Random) -> Prop:
 
 def bed_medieval(rng: random.Random) -> Prop:
     p = Prop()
-    # A joined medieval bedstead: four tall posts carrying a tester, curtains hung round it and drawn back
-    # at the foot, a feather bed with a bolster at the head and a coverlet.
+    # A joined medieval bedstead under a celure: a cloth canopy over the head of the bed carried on two tall
+    # head posts, a hanging behind the bolster and its curtains gathered back at the posts, short posts at
+    # the foot, a feather bed with a bolster at the head and a coverlet. The canopy covers only the head end,
+    # so whoever sleeps there can be seen from above.
     cloth = rng.choice(["cloth", "tunic", "leaf"])
     for x in (-0.42, 0.42):
-        for z in (-0.86, 0.86):
-            p.box(x - 0.035, x + 0.035, 0.0, 1.5, z - 0.035, z + 0.035, "timber_dark", 2)
+        p.box(x - 0.035, x + 0.035, 0.0, 1.5, -0.895, -0.825, "timber_dark", 2)
+        p.box(x - 0.035, x + 0.035, 0.0, 0.56, 0.825, 0.895, "timber_dark", 2)
+        p.box(x - 0.045, x + 0.045, 0.56, 0.62, 0.815, 0.905, "timber_dark", 1)
         p.box(x - 0.03, x + 0.03, 0.18, 0.28, -0.84, 0.84, "timber_dark", 1)
     for z in (-0.86, 0.86):
         p.box(-0.4, 0.4, 0.18, 0.28, z - 0.03, z + 0.03, "timber_dark", 1)
-    p.box(-0.46, 0.46, 1.5, 1.58, -0.9, 0.9, cloth, 2, top=1)
-    p.box(-0.48, 0.48, 1.44, 1.5, -0.92, -0.86, cloth, 1)
-    p.box(-0.48, 0.48, 1.44, 1.5, 0.86, 0.92, cloth, 1)
-    p.box(-0.4, 0.4, 0.3, 1.44, -0.9, -0.88, cloth, 1)
+    p.box(-0.46, 0.46, 1.5, 1.58, -0.9, -0.58, cloth, 2, top=1)
+    p.box(-0.48, 0.48, 1.4, 1.5, -0.92, -0.86, cloth, 1)
+    p.box(-0.48, 0.48, 1.4, 1.5, -0.62, -0.56, cloth, 1)
+    for x in (-0.47, 0.47):
+        p.box(x - 0.01, x + 0.01, 1.4, 1.5, -0.9, -0.58, cloth, 1)
+    p.box(-0.4, 0.4, 0.3, 1.5, -0.9, -0.88, cloth, 1)
     for x in (-0.44, 0.44):
-        p.box(x - 0.01, x + 0.01, 0.3, 1.44, -0.86, -0.1, cloth, 2)
-        p.box(x - 0.04, x + 0.04, 0.3, 1.44, 0.62, 0.84, cloth, 2)
+        p.box(x - 0.04, x + 0.04, 0.3, 1.4, -0.82, -0.66, cloth, 2)
+        p.box(x - 0.045, x + 0.045, 0.86, 0.9, -0.83, -0.65, "ore_gold", 2)
     p.box(-0.38, 0.38, 0.26, 0.42, -0.84, 0.84, "plaster", 3, top=4)
     p.cyl_x(-0.36, 0.36, 0.47, -0.72, 0.07, "plaster", 4, seg=6)
     p.box(-0.4, 0.4, 0.42, 0.45, -0.45 + _jitter(rng, 0.05), 0.85, rng.choice(["berry", "headgear", "hide"]), 2, top=3)
@@ -1886,9 +1891,9 @@ def door_industrial(rng: random.Random) -> Prop:
                 _fbox(p, side, u0, u1, y, y + 0.015, 0.0, 0.03, "tunic", 1)
         for u0, u1 in ((-0.31, -0.25), (0.25, 0.31)):
             _fbox(p, side, u0, u1, 0.0, 0.96, 0.0, 0.035, "plaster", 4)
-        _fbox(p, side, -0.36, 0.36, 0.94, 1.0, 0.0, 0.045, "plaster", 4)
+        _fbox(p, side, -0.36, 0.36, 0.94, 1.0, 0.0, 0.035, "plaster", 4)
         _fbox(p, side, -0.25, 0.25, 0.82, 0.94, 0.0, 0.03, "plaster", 4)
-    p.box(-0.58, 0.58, 0.0, 0.06, -0.3, 0.3, "granite", 3, top=3)
+    p.box(-0.535, 0.535, 0.0, 0.06, -0.3, 0.3, "granite", 3, top=3)
     for xc in _LEAF:
         p.box(xc - 0.025, xc + 0.025, 0.06, 0.82, -0.25, 0.25, paint, 2)
         p.prism_x(xc - 0.02, xc + 0.02, [(-0.25, 0.7), (-0.18, 0.79), (-0.06, 0.82), (0.06, 0.82), (0.18, 0.79),
@@ -1903,7 +1908,8 @@ def door_industrial(rng: random.Random) -> Prop:
 def door_modern(rng: random.Random) -> Prop:
     p = Prop()
     # A modern front door: a flush door with a tall strip of glass beside the handle, a white frame in clad
-    # wall, a small canopy over it and a concrete step.
+    # wall, a hood over it and a concrete step, both kept inside the wall's own cell so nothing reaches into
+    # the cell a person walks through.
     leaf = rng.choice(["wood_pale", "iron", "plaster"])
     _door_frame(p, "ore_silver", 3, "ore_silver", 3, top=0.84, width=0.26, cap_to=1.0)
     for side in ("+x", "-x"):
@@ -1912,8 +1918,8 @@ def door_modern(rng: random.Random) -> Prop:
             _fbox(p, side, u0, u1, 0.92, 1.02, 0.0, 0.035, "plaster", 4)
         for u0, u1 in ((-0.3, -0.26), (0.26, 0.3)):
             _fbox(p, side, u0, u1, 0.0, 0.88, 0.0, 0.03, "plaster", 4)
-        _fbox(p, side, -0.36, 0.36, 0.88, 0.91, 0.0, 0.16, "plaster", 4)
-    p.box(-0.62, 0.62, 0.0, 0.05, -0.32, 0.32, "limestone", 3, top=3)
+        _fbox(p, side, -0.36, 0.36, 0.88, 0.92, 0.0, 0.035, "plaster", 4)
+    p.box(-0.535, 0.535, 0.0, 0.05, -0.32, 0.32, "limestone", 3, top=3)
     for xc in _LEAF:
         p.box(xc - 0.025, xc + 0.025, 0.05, 0.84, -0.26, 0.26, leaf, 3)
         p.box(xc - 0.03, xc + 0.03, 0.12, 0.76, 0.12, 0.18, "glass", 4)
