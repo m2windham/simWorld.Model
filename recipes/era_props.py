@@ -50,6 +50,18 @@ shells with light strips), then palette and finish.
 - Apothecary (from the Middle Ages): the shipped bench with mortar, still and scales (Medieval), a
   chemist's counter with carboys (Industrial), a pharmacy counter under a green cross (Information),
   a dispensing cabinet.
+- Campfire, the fire that heats a room: the shipped ring of stones (Stone Age), a clay hearth with a pot
+  on three stones (farming), a kerbed hearth with horned clay firedogs (Bronze), a bronze tripod brazier
+  (Classical), a stone central hearth under an iron tripod and kettle (Medieval), a cast-iron pot-belly
+  stove (Industrial), a steel wood-burner with a fire window (Information), a heat column.
+- Sculpture: a standing stone with ochre circles (Stone Age), a carved post figure (farming), a stele
+  told in bands (Bronze), a marble figure on a pedestal (Classical), a stone man-at-arms with a painted
+  shield (Medieval), a weathered bronze bust on granite (Industrial), steel rings on a concrete pad
+  (Information), a floating light crystal. SculptureGold and SculptureJade keep their own looks.
+- StorageHut: a cache on poles under hides (Stone Age), a round daub hut under a thatch cone (farming),
+  a flat-roofed mud-brick store (Bronze), a plastered store under terracotta tiles (Classical), the
+  shipped log hut (Medieval), a corrugated-iron shed (Industrial), a shipping container (Information),
+  a store pod.
 """
 
 from __future__ import annotations
@@ -1946,6 +1958,498 @@ def blueprint_outline(width: float, depth: float, height: float):
     return make
 
 
+
+# ---------------------------------------------------------------- batch 5: hearths, sculpture, storage huts
+#
+# Campfire (the house fire that heats a room): the shipped ring of stones is the Stone Age fire; then a clay
+# house hearth with a pot on three stones (farming), a kerbed hearth with horned clay firedogs (Bronze,
+# as found across Late Bronze Age Europe), a bronze tripod brazier (Classical), a stone central hearth under
+# an iron tripod and kettle (Medieval), a cast-iron pot-belly stove (Industrial), a steel box wood-burner
+# with a fire window (Information), a heat column.
+# Sculpture: a standing stone with ochre marks (Stone Age), a carved post figure (farming), a stele with
+# relief registers (Bronze), a marble figure on a pedestal (Classical), a stone figure with a painted
+# shield (Medieval), a bronze bust on a granite pedestal (Industrial), a steel ring piece (Information),
+# a floating light crystal.
+# StorageHut: a cache on poles under hides (Stone Age), a round daub hut under a thatch cone (farming), a
+# flat-roofed mud-brick store (Bronze), a plastered store under terracotta tiles (Classical), the shipped
+# log hut (Medieval), a corrugated-iron shed (Industrial), a shipping container (Information), a pod.
+
+
+def _rod(p, a, b, r, swatch, shade):
+    """A square rod from point a to point b, for legs, ladders and anything set at a slant."""
+    d = [b[i] - a[i] for i in range(3)]
+    n = math.sqrt(sum(c * c for c in d))
+    d = [c / n for c in d]
+    up = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    u = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]]
+    un = math.sqrt(sum(c * c for c in u))
+    u = [c / un for c in u]
+    w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]]
+    offs = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+    ra = [p.v(*[a[i] + r * (s * u[i] + t * w[i]) for i in range(3)]) for s, t in offs]
+    rb = [p.v(*[b[i] + r * (s * u[i] + t * w[i]) for i in range(3)]) for s, t in offs]
+    for i in range(4):
+        j = (i + 1) % 4
+        p.face([ra[i], ra[j], rb[j], rb[i]], swatch, shade)
+    p.face(list(reversed(ra)), swatch, shade)
+    p.face(rb, swatch, shade)
+
+
+def _flames(p, rng, cx, cz, y0, r, n=5, h=0.24):
+    """Tongues of flame over a bed of coals: thin four-sided cones in ember colours."""
+    p.cyl_y(cx, cz, r, y0, y0 + 0.012, "ore_gold", 4, seg=7)
+    for i in range(n):
+        a = 2 * math.pi * i / n + _jitter(rng, 0.4)
+        d = r * 0.45 * rng.random()
+        hh = h * rng.uniform(0.55, 1.0)
+        w = r * rng.uniform(0.28, 0.4)
+        p.cyl_y(cx + d * math.cos(a), cz + d * math.sin(a), w, y0 + 0.01, y0 + hh,
+                rng.choice(["ore_gold", "copper"]), 4, seg=4, r1=0.004)
+
+
+def _logs(p, rng, cx, cz, y, n, length, r=0.035, swatch="bark"):
+    for i in range(n):
+        a = math.pi * i / n + _jitter(rng, 0.2)
+        dx, dz = length / 2 * math.cos(a), length / 2 * math.sin(a)
+        _rod(p, (cx - dx, y + r, cz - dz), (cx + dx, y + r + 0.03, cz + dz), r, swatch, 1)
+
+
+def _octahedron(p, cx, cy, cz, rx, ry, swatches):
+    top, bot = p.v(cx, cy + ry, cz), p.v(cx, cy - ry, cz)
+    ring = [p.v(cx + rx * math.cos(k * math.pi / 2), cy, cz + rx * math.sin(k * math.pi / 2)) for k in range(4)]
+    for k in range(4):
+        j = (k + 1) % 4
+        sw, sh = swatches[k % len(swatches)]
+        p.face([ring[k], ring[j], top], sw, sh)
+        p.face([ring[j], ring[k], bot], sw, max(0, sh - 1))
+
+
+def campfire_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # The first farmers' house hearth: a round clay platform with a raised lip, the fire on it, a coarse pot
+    # on three stones at its edge and a bundle of kindling waiting beside.
+    p.cyl_y(0.0, 0.0, 0.4, 0.0, 0.05, "daub", 2, seg=10, top=3)
+    for k in range(10):
+        a = 2 * math.pi * (k + 0.5) / 10
+        p.box(0.36 * math.cos(a) - 0.05, 0.36 * math.cos(a) + 0.05, 0.05, 0.09, 0.36 * math.sin(a) - 0.05,
+              0.36 * math.sin(a) + 0.05, "daub", 1, top=2)
+    _logs(p, rng, -0.04, 0.02, 0.05, 3, 0.36)
+    _flames(p, rng, -0.04, 0.02, 0.05, 0.13, n=5, h=0.26)
+    for a in (0.2, 2.3, 4.4):
+        p.rock(rng, 0.2 + 0.06 * math.cos(a), 0.05, -0.16 + 0.06 * math.sin(a), 0.06, 0.07, 0.06, "granite", 1)
+    p.cyl_y(0.2, -0.16, 0.08, 0.12, 0.26, "soil", 2, seg=8, r1=0.1, top=1)
+    p.cyl_x(0.12, 0.44, 0.04, 0.33, 0.05, "leaf_dry", 3, seg=6)
+    p.box(0.26, 0.28, 0.0, 0.09, 0.27, 0.39, "wattle", 1)
+    return p
+
+
+def campfire_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Bronze Age hearth: a clay floor kerbed with dressed sandstone, and a pair of horned fired-clay
+    # firedogs holding the logs off the coals.
+    p.box(-0.4, 0.4, 0.0, 0.03, -0.34, 0.34, "daub", 3)
+    for x0, x1, z0, z1 in ((-0.46, 0.46, -0.42, -0.34), (-0.46, 0.46, 0.34, 0.42),
+                           (-0.46, -0.4, -0.34, 0.34), (0.4, 0.46, -0.34, 0.34)):
+        p.box(x0, x1, 0.0, 0.08, z0, z1, "sandstone", 2, top=3)
+    for x in (-0.2, 0.2):
+        p.box(x - 0.04, x + 0.04, 0.03, 0.09, -0.12, 0.12, "roof_tile", 2)
+        for s in (-1, 1):
+            p.prism_x(x - 0.03, x + 0.03, [(s * 0.05, 0.08), (s * 0.12, 0.08), (s * 0.15, 0.24), (s * 0.11, 0.25)],
+                      "roof_tile", [2, 3, 2, 1])
+    for z in (-0.05, 0.05):
+        p.cyl_x(-0.3, 0.3, 0.13, z, 0.04, "bark", 1, seg=5)
+    _flames(p, rng, 0.0, 0.0, 0.03, 0.14, n=6, h=0.3)
+    p.cyl_y(0.32, 0.26, 0.05, 0.08, 0.2, "roof_tile", 3, seg=7, r1=0.03)
+    return p
+
+
+def campfire_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman brazier: a shallow bronze bowl of glowing charcoal on three tall legs ending in lion's paws,
+    # standing on a stone slab so the floor does not scorch.
+    p.box(-0.36, 0.36, 0.0, 0.04, -0.36, 0.36, "limestone", 2, top=3)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + math.pi / 2
+        fx, fz = 0.24 * math.cos(a), 0.24 * math.sin(a)
+        tx, tz = 0.15 * math.cos(a), 0.15 * math.sin(a)
+        p.box(fx - 0.04, fx + 0.04, 0.04, 0.08, fz - 0.04, fz + 0.04, "copper", 1, top=2)
+        _rod(p, (fx, 0.07, fz), (tx, 0.56, tz), 0.018, "copper", 2)
+    p.cyl_y(0.0, 0.0, 0.1, 0.5, 0.56, "copper", 1, seg=8)
+    p.cyl_y(0.0, 0.0, 0.14, 0.56, 0.68, "copper", 2, seg=10, r1=0.27, top=3)
+    p.cyl_y(0.0, 0.0, 0.25, 0.68, 0.7, "copper", 3, seg=10, r1=0.28)
+    p.cyl_y(0.0, 0.0, 0.23, 0.7, 0.72, "ore_gold", 4, seg=10, r1=0.2)
+    _flames(p, rng, 0.0, 0.0, 0.72, 0.12, n=4, h=0.14)
+    return p
+
+
+def campfire_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A medieval open hearth in the middle of the floor: a square of stone flags with a kerb, logs crossed
+    # on the fire, and an iron tripod with a kettle hung over it on a chain.
+    p.box(-0.42, 0.42, 0.0, 0.03, -0.42, 0.42, "stone_wall", 2, top=3)
+    for x0, x1, z0, z1 in ((-0.46, 0.46, -0.46, -0.38), (-0.46, 0.46, 0.38, 0.46),
+                           (-0.46, -0.38, -0.38, 0.38), (0.38, 0.46, -0.38, 0.38)):
+        p.box(x0, x1, 0.0, 0.07 + _jitter(rng, 0.01), z0, z1, "stone_wall", 1, top=2)
+    p.box(-0.22, 0.22, 0.03, 0.035, -0.22, 0.22, "soil", 1)
+    _logs(p, rng, 0.0, 0.0, 0.035, 4, 0.42)
+    _flames(p, rng, 0.0, 0.0, 0.035, 0.15, n=6, h=0.28)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.3
+        _rod(p, (0.34 * math.cos(a), 0.03, 0.34 * math.sin(a)), (0.0, 0.86, 0.0), 0.014, "iron", 0)
+    p.box(-0.006, 0.006, 0.5, 0.84, -0.006, 0.006, "iron", 1)
+    p.cyl_y(0.0, 0.0, 0.1, 0.34, 0.5, "iron", 0, seg=8, r1=0.08, top=1)
+    p.cyl_y(0.0, 0.0, 0.08, 0.5, 0.51, "iron", 1, seg=8)
+    return p
+
+
+def campfire_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A cast-iron pot-belly stove on a stone hearth slab, its door glowing, a stovepipe up to the roof, and
+    # a coal scuttle beside it.
+    p.box(-0.4, 0.4, 0.0, 0.04, -0.4, 0.4, "granite", 2, top=3)
+    for x in (-0.11, 0.11):
+        for z in (-0.11, 0.11):
+            p.box(x - 0.02, x + 0.02, 0.04, 0.12, z - 0.02, z + 0.02, "iron", 0)
+    p.cyl_y(0.0, 0.0, 0.16, 0.12, 0.3, "iron", 1, seg=10, r1=0.22)
+    p.cyl_y(0.0, 0.0, 0.22, 0.3, 0.5, "iron", 1, seg=10, r1=0.17)
+    p.cyl_y(0.0, 0.0, 0.19, 0.5, 0.54, "iron", 0, seg=10, top=1)
+    p.cyl_y(0.0, 0.0, 0.08, 0.54, 0.62, "iron", 1, seg=8)
+    p.box(-0.09, 0.09, 0.2, 0.38, -0.235, -0.205, "iron", 0)
+    p.box(-0.06, 0.06, 0.23, 0.35, -0.24, -0.235, "ore_gold", 4)
+    p.box(-0.12, 0.12, 0.3, 0.32, -0.25, -0.235, "ore_silver", 2)
+    p.cyl_y(0.0, 0.0, 0.05, 0.62, 1.45, "iron", 0, seg=8)
+    p.cyl_y(0.0, 0.0, 0.065, 1.0, 1.04, "iron", 1, seg=8)
+    p.cyl_y(0.29, -0.24, 0.07, 0.04, 0.2, "copper", 1, seg=8, r1=0.08, top=0)
+    p.cyl_y(0.29, -0.24, 0.07, 0.2, 0.22, "iron", 0, seg=8)
+    return p
+
+
+def campfire_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A steel box wood-burner on a slate hearth plate: a fire window in the door, a flue straight up, and
+    # a basket of split logs beside it.
+    p.box(-0.42, 0.42, 0.0, 0.03, -0.42, 0.36, "stone_wall", 0, top=1)
+    p.box(-0.2, 0.2, 0.03, 0.08, -0.12, 0.2, "iron", 0)
+    p.box(-0.21, 0.21, 0.08, 0.56, -0.16, 0.22, "iron", 1, top=0)
+    p.box(-0.17, 0.17, 0.14, 0.46, -0.175, -0.16, "iron", 0)
+    p.box(-0.13, 0.13, 0.18, 0.42, -0.18, -0.175, "glass", 0)
+    p.box(-0.11, 0.11, 0.19, 0.24, -0.185, -0.18, "ore_gold", 4)
+    for k in range(3):
+        x = -0.08 + k * 0.08
+        p.box(x - 0.03, x + 0.03, 0.24, 0.24 + 0.06 + rng.uniform(0.0, 0.08), -0.186, -0.183,
+              rng.choice(["ore_gold", "copper"]), 4)
+    p.box(0.17, 0.19, 0.24, 0.36, -0.19, -0.175, "ore_silver", 3)
+    p.cyl_y(0.0, 0.03, 0.06, 0.56, 1.45, "iron", 0, seg=8)
+    p.box(0.26, 0.44, 0.03, 0.18, -0.36, -0.16, "wattle", 2, top=1)
+    for k in range(3):
+        p.cyl_z(-0.35, -0.17, 0.29 + k * 0.06, 0.2 + (k % 2) * 0.02, 0.028, "wood_pale", 2, seg=5)
+    return p
+
+
+def campfire_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A heat column of the coming age: a white plinth with a lit ring, a glass sleeve, and a glowing core
+    # that warms the room without smoke or flame.
+    p.cyl_y(0.0, 0.0, 0.34, 0.0, 0.08, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.3, 0.08, 0.1, "blueprint", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.2, 0.1, 0.16, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.09, 0.16, 0.86, "blueprint", 4, seg=8)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        x, z = 0.14 * math.cos(a), 0.14 * math.sin(a)
+        p.box(x - 0.03, x + 0.03, 0.16, 0.86, z - 0.03, z + 0.03, "plaster", 4)
+    for y in (0.36, 0.62):
+        p.cyl_y(0.0, 0.0, 0.15, y, y + 0.03, "plaster", 4, seg=10)
+    p.cyl_y(0.0, 0.0, 0.18, 0.86, 0.92, "plaster", 4, seg=12, top=4)
+    p.cyl_y(0.0, 0.0, 0.16, 0.92, 0.93, "blueprint", 4, seg=12)
+    return p
+
+
+def sculpture_stone_age(rng: random.Random) -> Prop:
+    p = Prop()
+    # A standing stone, raised and marked with ochre circles, a ring of small stones round its foot.
+    p.prism_x(-0.17, 0.17, [(-0.11, 0.0), (0.11, 0.0), (0.08, 1.02 + _jitter(rng, 0.05)), (-0.05, 1.08)],
+              "granite", [1, 2, 3, 2])
+    def front(y):
+        return -0.11 + 0.06 * y / 1.08
+    for cx, cy, s in ((-0.04, 0.72, 0.1), (0.06, 0.5, 0.08), (-0.03, 0.3, 0.07)):
+        f = front(cy)
+        for x0, x1, y0, y1 in ((cx - s, cx + s, cy + s - 0.015, cy + s), (cx - s, cx + s, cy - s, cy - s + 0.015),
+                               (cx - s, cx - s + 0.015, cy - s, cy + s), (cx + s - 0.015, cx + s, cy - s, cy + s)):
+            p.box(x0, x1, y0, y1, f - 0.012, f + 0.006, "berry", 1)
+        p.box(cx - 0.015, cx + 0.015, cy - 0.015, cy + 0.015, f - 0.012, f + 0.006, "berry", 1)
+    for k in range(7):
+        a = 2 * math.pi * k / 7 + _jitter(rng, 0.2)
+        p.rock(rng, 0.34 * math.cos(a), 0.0, 0.34 * math.sin(a), 0.1, 0.07, 0.09, "granite", 2)
+    return p
+
+
+def sculpture_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A carved post figure, the kind farming villages set up by the door or the field: a round timber post
+    # with a face cut into its head, arms carved flat against the body and a painted band, on a low mound.
+    p.mound(0.3, 0.08, 0.3, "soil", 2)
+    p.cyl_y(0.0, 0.0, 0.1, 0.0, 0.78, "timber_dark", 2, seg=7)
+    p.cyl_y(0.0, 0.0, 0.11, 0.78, 0.98, "wood_pale", 2, seg=7, r1=0.09, top=1)
+    for x in (-0.04, 0.04):
+        p.box(x - 0.02, x + 0.02, 0.88, 0.9, -0.115, -0.1, "timber_dark", 0)
+    p.box(-0.015, 0.015, 0.83, 0.86, -0.12, -0.1, "timber_dark", 0)
+    p.box(-0.11, 0.11, 0.62, 0.68, -0.12, 0.12, "berry", 2)
+    for s in (-1, 1):
+        p.box(s * 0.1 - 0.025, s * 0.1 + 0.025, 0.36, 0.64, -0.05, 0.05, "timber_dark", 1)
+    p.cyl_y(0.18, -0.16, 0.06, 0.06, 0.11, "soil", 3, seg=7, r1=0.07)
+    return p
+
+
+def sculpture_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A carved stele: a round-topped sandstone slab with its picture told in bands, a sun disc at the top,
+    # on a stepped base.
+    p.box(-0.3, 0.3, 0.0, 0.08, -0.18, 0.18, "limestone", 2, top=3)
+    p.box(-0.24, 0.24, 0.08, 0.13, -0.13, 0.13, "limestone", 2, top=3)
+    p.prism_z(-0.06, 0.06, [(-0.19, 0.13), (0.19, 0.13), (0.19, 0.84), (0.13, 0.94), (0.0, 0.98),
+                            (-0.13, 0.94), (-0.19, 0.84)], "sandstone", [2])
+    for y in (0.3, 0.52, 0.72):
+        p.box(-0.16, 0.16, y, y + 0.015, -0.07, -0.06, "sandstone", 0)
+    for k in range(4):
+        x = -0.12 + k * 0.08
+        p.box(x - 0.02, x + 0.02, 0.33, 0.48, -0.072, -0.06, "sandstone", 1)
+        p.box(x - 0.025, x + 0.025, 0.55, 0.68, -0.072, -0.06, "copper", 1)
+    p.cyl_z(-0.075, -0.06, 0.0, 0.84, 0.07, "ore_gold", 3, seg=8)
+    return p
+
+
+def sculpture_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A marble figure on a moulded pedestal: one leg bearing the weight and one relaxed, a draped cloak,
+    # an arm raised, as Greek and Roman statues stood in every forum.
+    p.box(-0.24, 0.24, 0.0, 0.06, -0.24, 0.24, "limestone", 2, top=3)
+    p.box(-0.2, 0.2, 0.06, 0.4, -0.2, 0.2, "limestone", 3, top=3)
+    p.box(-0.23, 0.23, 0.4, 0.45, -0.23, 0.23, "limestone", 2, top=3)
+    w = 4
+    p.box(-0.08, -0.02, 0.45, 0.78, -0.04, 0.04, "limestone", w)
+    p.box(0.02, 0.08, 0.45, 0.56, -0.08, 0.0, "limestone", w)
+    p.box(0.02, 0.08, 0.56, 0.78, -0.05, 0.03, "limestone", w)
+    p.box(-0.1, 0.1, 0.78, 1.04, -0.05, 0.05, "limestone", w)
+    p.prism_z(0.05, 0.07, [(-0.1, 0.6), (0.1, 0.6), (0.1, 1.04), (-0.1, 1.04)], "limestone", [3])
+    p.box(-0.04, 0.04, 1.04, 1.08, -0.03, 0.03, "limestone", w)
+    p.box(-0.055, 0.055, 1.08, 1.2, -0.06, 0.05, "limestone", w)
+    p.box(-0.14, -0.1, 0.8, 1.02, -0.03, 0.03, "limestone", 3)
+    _rod(p, (0.12, 1.0, 0.0), (0.2, 1.24, -0.04), 0.022, "limestone", w)
+    return p
+
+
+def sculpture_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A carved stone figure of a man in arms, hands on his sword hilt, a painted shield at his side, on an
+    # eight-sided plinth, the way lords and guildsmen were set up in stone over gates and in market squares.
+    p.cyl_y(0.0, 0.0, 0.25, 0.0, 0.08, "stone_wall", 1, seg=8, top=2)
+    p.cyl_y(0.0, 0.0, 0.2, 0.08, 0.36, "stone_wall", 2, seg=8, top=3)
+    p.cyl_y(0.0, 0.0, 0.14, 0.36, 0.86, "stone_wall", 3, seg=6, r1=0.1)
+    p.box(-0.075, 0.075, 0.86, 1.02, -0.075, 0.075, "stone_wall", 3, top=2)
+    p.box(-0.08, 0.08, 0.92, 0.94, -0.085, -0.075, "iron", 0)
+    p.box(-0.012, 0.012, 0.42, 0.78, -0.15, -0.13, "iron", 1)
+    p.box(-0.06, 0.06, 0.7, 0.72, -0.15, -0.12, "iron", 1)
+    p.prism_x(0.11, 0.14, [(-0.12, 0.72), (0.08, 0.72), (0.08, 0.52), (-0.02, 0.42), (-0.12, 0.52)], "berry", [2])
+    p.prism_x(0.14, 0.145, [(-0.07, 0.68), (0.03, 0.68), (0.03, 0.6), (-0.02, 0.56), (-0.07, 0.6)], "ore_gold", [3])
+    return p
+
+
+def sculpture_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A bronze bust of a notable on a tall granite pedestal, a brass plate on its face, the bronze weathered
+    # green, as Victorian towns put up their founders and benefactors.
+    p.box(-0.22, 0.22, 0.0, 0.08, -0.22, 0.22, "granite", 2, top=3)
+    p.box(-0.16, 0.16, 0.08, 0.7, -0.16, 0.16, "granite", 3, top=3)
+    p.box(-0.19, 0.19, 0.7, 0.75, -0.19, 0.19, "granite", 2, top=3)
+    p.box(-0.08, 0.08, 0.36, 0.46, -0.17, -0.16, "ore_gold", 3)
+    p.prism_x(-0.16, 0.16, [(-0.07, 0.75), (0.07, 0.75), (0.06, 0.86), (0.0, 0.9), (-0.06, 0.86)], "moss", [0, 1, 1, 0, 1])
+    p.cyl_y(0.0, -0.005, 0.04, 0.88, 0.96, "moss", 0, seg=6)
+    p.cyl_y(0.0, -0.005, 0.07, 0.96, 1.08, "moss", 1, seg=8, r1=0.065)
+    p.cyl_y(0.0, -0.005, 0.065, 1.08, 1.13, "moss", 0, seg=8, r1=0.04)
+    p.box(-0.015, 0.015, 1.0, 1.05, -0.09, -0.07, "moss", 0)
+    return p
+
+
+def sculpture_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A public sculpture of the late twentieth century: two big steel rings, one upright and one leaning
+    # through it, painted red on a square concrete pad.
+    p.box(-0.42, 0.42, 0.0, 0.05, -0.42, 0.42, "granite", 3, top=4)
+    col = rng.choice(["berry", "berry", "tunic"])
+    def ring(cy, r, tilt, seg=12):
+        pts = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            x, y = r * math.cos(a), r * math.sin(a)
+            pts.append((x, cy + y * math.cos(tilt), y * math.sin(tilt)))
+        for k in range(seg):
+            _rod(p, pts[k], pts[(k + 1) % seg], 0.03, col, 2 + (k % 2))
+    ring(0.43, 0.36, 0.0)
+    ring(0.43, 0.3, 1.1)
+    return p
+
+
+def sculpture_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A light sculpture of the coming age: a crystal turning in the air over a white plinth, held by a field
+    # the plinth's lit ring throws up.
+    p.cyl_y(0.0, 0.0, 0.26, 0.0, 0.3, "plaster", 4, seg=10, r1=0.2, top=4)
+    p.cyl_y(0.0, 0.0, 0.18, 0.3, 0.32, "blueprint", 4, seg=10)
+    _octahedron(p, 0.0, 0.78, 0.0, 0.17, 0.28, [("glass", 3), ("blueprint", 4)])
+    for k in range(12):
+        a0, a1 = 2 * math.pi * k / 12, 2 * math.pi * (k + 1) / 12
+        _rod(p, (0.27 * math.cos(a0), 0.78, 0.27 * math.sin(a0)), (0.27 * math.cos(a1), 0.78, 0.27 * math.sin(a1)),
+             0.008, "blueprint", 4)
+    return p
+
+
+def hut_stone_age(rng: random.Random) -> Prop:
+    p = Prop()
+    # A cache on poles: a platform lashed to four posts, out of reach of animals and the wet, the stores
+    # heaped on it under hides tied down, and a notched log to climb.
+    for x in (-0.36, 0.36):
+        for z in (-0.36, 0.36):
+            p.cyl_y(x, z, 0.04, 0.0, 0.62 + _jitter(rng, 0.03), "bark", 2, seg=5)
+    p.box(-0.44, 0.44, 0.48, 0.54, -0.44, 0.44, "bark", 1, top=2)
+    p.rock(rng, -0.08, 0.54, 0.04, 0.62, 0.4, 0.74, "hide", 2)
+    p.rock(rng, 0.24, 0.54, -0.2, 0.32, 0.26, 0.32, "thatch", 2)
+    p.rock(rng, 0.22, 0.54, 0.22, 0.3, 0.22, 0.3, "hide", 1)
+    _rod(p, (0.2, 0.0, -0.66), (0.12, 0.56, -0.44), 0.04, "bark", 1)
+    for k in range(3):
+        p.cyl_y(-0.26 + k * 0.17, -0.58, 0.06, 0.0, 0.14, "wattle", 2, seg=6, r1=0.07)
+    return p
+
+
+def hut_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A round store of wattle and daub under a steep thatch cone, the low doorway facing the yard, and
+    # sealed clay jars set by it.
+    p.cyl_y(0.0, 0.0, 0.44, 0.0, 0.08, "granite", 1, seg=12)
+    p.cyl_y(0.0, 0.0, 0.41, 0.08, 0.6, "daub", 2, seg=12, top=1)
+    p.cyl_y(0.0, 0.0, 0.54, 0.56, 1.2 + _jitter(rng, 0.05), "thatch", 2, seg=12, r1=0.02)
+    p.cyl_y(0.0, 0.0, 0.53, 0.54, 0.56, "thatch", 1, seg=12)
+    p.box(-0.1, 0.1, 0.08, 0.48, -0.42, -0.39, "timber_dark", 0)
+    p.box(-0.12, 0.12, 0.48, 0.52, -0.43, -0.39, "wood_pale", 1)
+    for x in (-0.3, 0.28):
+        p.cyl_y(x, -0.5, 0.06, 0.0, 0.18, "roof_tile", 2, seg=7, r1=0.07)
+        p.cyl_y(x, -0.5, 0.04, 0.18, 0.21, "daub", 1, seg=7)
+    return p
+
+
+def hut_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A mud-brick store with a flat roof of beams and packed earth, the beam ends showing, a small door,
+    # and a ladder to the roof where grain dries in the sun.
+    p.box(-0.44, 0.44, 0.0, 0.72, -0.4, 0.42, "sandstone", 2, top=1)
+    p.box(-0.46, 0.46, 0.72, 0.8, -0.42, 0.44, "daub", 2, top=3)
+    for k in range(5):
+        x = -0.36 + k * 0.18
+        p.cyl_z(-0.48, -0.42, x, 0.68, 0.025, "timber_dark", 1, seg=5)
+    for k in range(4):
+        y = 0.1 + k * 0.16
+        p.box(-0.44, 0.44, y, y + 0.012, -0.405, -0.4, "sandstone", 1)
+    p.box(-0.1, 0.1, 0.0, 0.46, -0.415, -0.4, "timber_dark", 0)
+    p.box(-0.12, 0.12, 0.46, 0.5, -0.42, -0.4, "timber_dark", 1)
+    for x in (0.5, 0.64):
+        _rod(p, (x, 0.0, -0.1), (x, 0.88, 0.1), 0.016, "wood_pale", 2)
+    for k in range(4):
+        y = 0.15 + k * 0.2
+        z = -0.1 + 0.2 * y / 0.88
+        p.box(0.5, 0.64, y, y + 0.02, z - 0.012, z + 0.012, "wood_pale", 1)
+    p.box(-0.3, 0.1, 0.8, 0.82, -0.2, 0.2, "ore_gold", 2)
+    p.cyl_y(0.3, 0.26, 0.06, 0.8, 0.96, "roof_tile", 2, seg=7, r1=0.04)
+    return p
+
+
+def hut_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman store: plastered walls on a stone footing, a gable roof of terracotta tiles with its eaves
+    # out over the walls, a dressed stone door frame and a plank door.
+    p.box(-0.44, 0.44, 0.0, 0.1, -0.44, 0.44, "limestone", 2, top=3)
+    p.box(-0.42, 0.42, 0.1, 0.74, -0.42, 0.42, "plaster", 3, top=2)
+    p.prism_z(-0.42, 0.42, [(-0.42, 0.74), (0.42, 0.74), (0.0, 1.0)], "plaster", [3])
+    p.prism_z(-0.5, 0.5, [(-0.52, 0.71), (-0.5, 0.71), (0.0, 1.03), (0.0, 1.07), (-0.52, 0.75)],
+              "roof_tile", [2, 2, 2, 3, 2])
+    p.prism_z(-0.5, 0.5, [(0.5, 0.71), (0.52, 0.71), (0.52, 0.75), (0.0, 1.07), (0.0, 1.03)],
+              "roof_tile", [2, 2, 3, 2, 2])
+    p.box(-0.14, 0.14, 0.1, 0.56, -0.435, -0.42, "limestone", 3)
+    p.box(-0.1, 0.1, 0.1, 0.5, -0.44, -0.435, "timber_dark", 1)
+    p.box(-0.16, 0.16, 0.56, 0.62, -0.44, -0.42, "limestone", 2)
+    p.cyl_y(0.32, -0.52, 0.06, 0.0, 0.34, "roof_tile", 3, seg=7, r1=0.03)
+    return p
+
+
+def hut_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A corrugated-iron shed on a brick footing, its roof sloping off to the back, a boarded door, and a
+    # barrel by the corner.
+    p.box(-0.44, 0.44, 0.0, 0.08, -0.42, 0.42, "roof_tile", 2, top=1)
+    p.box(-0.42, 0.42, 0.08, 0.84, -0.4, 0.4, "ore_steel", 2)
+    for side, u0, u1 in (("-z", -0.42, 0.42), ("+x", -0.4, 0.4), ("-x", -0.4, 0.4), ("+z", -0.42, 0.42)):
+        u = u0 + 0.02
+        k = 0
+        while u < u1 - 0.03:
+            if side in ("-z", "+z"):
+                z0, z1 = (-0.41, -0.4) if side == "-z" else (0.4, 0.41)
+                if side == "-z" and -0.16 < u < 0.16:
+                    u += 0.06
+                    continue
+                p.box(u, u + 0.03, 0.08, 0.84 if side == "-z" else 0.78, z0, z1, "ore_steel", 3)
+            else:
+                x0, x1 = (0.42, 0.43) if side == "+x" else (-0.43, -0.42)
+                p.box(x0, x1, 0.08, 0.8, u, u + 0.03, "ore_steel", 3)
+            u += 0.06
+            k += 1
+    p.prism_x(-0.47, 0.47, [(-0.47, 0.84), (0.47, 0.76), (0.47, 0.8), (-0.47, 0.88)], "ore_steel", [1, 1, 2, 2])
+    p.box(-0.14, 0.14, 0.08, 0.6, -0.415, -0.4, "plank", 2)
+    p.box(-0.14, 0.14, 0.3, 0.33, -0.42, -0.415, "plank", 1)
+    p.cyl_y(0.36, -0.52, 0.09, 0.0, 0.3, "timber_dark", 2, seg=8, top=1)
+    for y in (0.06, 0.24):
+        p.cyl_y(0.36, -0.52, 0.095, y, y + 0.02, "iron", 0, seg=8)
+    return p
+
+
+def hut_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A steel shipping container used as a store, as every yard and allotment has one: ribbed sides, double
+    # doors with locking bars at the front, cast corners.
+    col = rng.choice(["berry", "tunic", "moss", "berry"])
+    p.box(-0.4, 0.4, 0.0, 0.84, -0.46, 0.46, col, 1, top=2)
+    for s in (-1, 1):
+        for k in range(10):
+            z = -0.42 + k * 0.09
+            x0, x1 = (0.4, 0.415) if s > 0 else (-0.415, -0.4)
+            p.box(x0, x1, 0.04, 0.8, z, z + 0.04, col, 2)
+    for k in range(9):
+        x = -0.36 + k * 0.09
+        p.box(x, x + 0.04, 0.84, 0.85, -0.44, 0.44, col, 2)
+    p.box(-0.38, -0.005, 0.03, 0.81, -0.475, -0.46, col, 2)
+    p.box(0.005, 0.38, 0.03, 0.81, -0.475, -0.46, col, 2)
+    for x in (-0.24, -0.1, 0.1, 0.24):
+        p.cyl_y(x, -0.49, 0.016, 0.04, 0.8, "ore_silver", 3, seg=4)
+    for x in (-0.4, 0.4):
+        for y in (0.0, 0.8):
+            for z in (-0.46, 0.46):
+                p.box(x - 0.03 if x > 0 else x, x if x > 0 else x + 0.03, y, y + 0.05,
+                      z if z < 0 else z - 0.03, z + 0.03 if z < 0 else z, "iron", 0)
+    return p
+
+
+def hut_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A store pod: a white shell dome on a lit ring, an entrance hood at the front with a lit door seam.
+    p.cyl_y(0.0, 0.0, 0.46, 0.0, 0.04, "blueprint", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.44, 0.04, 0.1, "plaster", 3, seg=12)
+    p.mound(0.44, 0.84, 0.44, "plaster", 4, rings=5, seg=12)
+    p.box(-0.16, 0.16, 0.04, 0.58, -0.52, -0.22, "plaster", 4, top=4)
+    p.box(-0.08, 0.08, 0.08, 0.5, -0.525, -0.52, "glass", 1)
+    for x in (-0.085, 0.085):
+        p.box(x - 0.006, x + 0.006, 0.08, 0.5, -0.53, -0.52, "blueprint", 4)
+    p.cyl_y(0.0, 0.0, 0.12, 0.84, 0.86, "blueprint", 4, seg=10)
+    return p
+
+
 FAMILIES = {
     "Bed_SticksAndStones": bed_stone_age,
     "Bed_Agrarian": bed_farming,
@@ -2031,4 +2535,26 @@ FAMILIES = {
     "Door_Industrial": door_industrial,
     "Door_Information": door_modern,
     "Door_Exotic": door_exotic,
+    "Campfire_Agrarian": campfire_farming,
+    "Campfire_Bronze": campfire_bronze,
+    "Campfire_Classical": campfire_classical,
+    "Campfire_Medieval": campfire_medieval,
+    "Campfire_Industrial": campfire_industrial,
+    "Campfire_Information": campfire_modern,
+    "Campfire_Exotic": campfire_exotic,
+    "Sculpture_SticksAndStones": sculpture_stone_age,
+    "Sculpture_Agrarian": sculpture_farming,
+    "Sculpture_Bronze": sculpture_bronze,
+    "Sculpture_Classical": sculpture_classical,
+    "Sculpture_Medieval": sculpture_medieval,
+    "Sculpture_Industrial": sculpture_industrial,
+    "Sculpture_Information": sculpture_modern,
+    "Sculpture_Exotic": sculpture_exotic,
+    "StorageHut_SticksAndStones": hut_stone_age,
+    "StorageHut_Agrarian": hut_farming,
+    "StorageHut_Bronze": hut_bronze,
+    "StorageHut_Classical": hut_classical,
+    "StorageHut_Industrial": hut_industrial,
+    "StorageHut_Information": hut_modern,
+    "StorageHut_Exotic": hut_exotic,
 }
