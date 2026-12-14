@@ -1566,6 +1566,367 @@ def stonecutter_exotic(rng: random.Random) -> Prop:
     return p
 
 
+# ---- Walls and doors (batch 4) -------------------------------------------------------------------------
+# A wall cell is a block filling its cell: the body stands to +-0.5, the dressing on each face reaches out to
+# +-0.535 (HouseKit.WallFace in the Host, where window and corner dressing sit), and the top is at about 1.02.
+# Every face is dressed alike, since a wall is seen from inside and outside. A door's passage runs along x,
+# its leaf in the plane x = 0, and the wall line it sits in runs along z, as in the shipped Door.
+
+_SIDES = ("+x", "-x", "+z", "-z")
+
+
+def _fbox(p, side, u0, u1, y0, y1, d0, d1, swatch, shade, top=None):
+    """A box on one face of a wall cell: u along the face, y up, d outward from the body's face at 0.5."""
+    if side == "+x":
+        p.box(0.5 + d0, 0.5 + d1, y0, y1, u0, u1, swatch, shade, top=top)
+    elif side == "-x":
+        p.box(-0.5 - d1, -0.5 - d0, y0, y1, u0, u1, swatch, shade, top=top)
+    elif side == "+z":
+        p.box(u0, u1, y0, y1, 0.5 + d0, 0.5 + d1, swatch, shade, top=top)
+    else:
+        p.box(u0, u1, y0, y1, -0.5 - d1, -0.5 - d0, swatch, shade, top=top)
+
+
+def _fprism(p, side, profile, d0, d1, swatch, shade):
+    """A flat shape (u, y points) laid on one face of a wall cell, d0..d1 out from the body."""
+    if side in ("+x", "-x"):
+        x0, x1 = (0.5 + d0, 0.5 + d1) if side == "+x" else (-0.5 - d1, -0.5 - d0)
+        p.prism_x(x0, x1, profile, swatch, [shade])
+    else:
+        z0, z1 = (0.5 + d0, 0.5 + d1) if side == "+z" else (-0.5 - d1, -0.5 - d0)
+        p.prism_z(z0, z1, profile, swatch, [shade])
+
+
+def _coping(p, y0, y1, drip, swatch, shades):
+    """A coping over a wall cell: a slab the width of the cell, so it runs on unbroken into the next cell
+    whichever way the wall runs, and a drip edge standing proud of each face just under its top. Nothing in
+    it reaches past the cell's edge at its top, so two cells side by side never lay one top over another."""
+    p.box(-0.5, 0.5, y0, y1, -0.5, 0.5, swatch, shades[-1], top=shades[-1])
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, y0 - 0.03, y1 - 0.04, 0.0, drip, swatch, shades[0])
+
+
+def wall_stone_age(rng: random.Random) -> Prop:
+    p = Prop()
+    # The windbreak hut's wall: branches woven between corner poles with hides lashed over them, brush heaped
+    # along the top. Branch and hide, as the hut is described, and as Upper Palaeolithic shelters were built.
+    p.box(-0.47, 0.47, 0.0, 0.9, -0.47, 0.47, "bark", 1, top=1)
+    for x in (-0.47, 0.47):
+        for z in (-0.47, 0.47):
+            p.cyl_y(x, z, 0.06, 0.0, 1.08 + _jitter(rng, 0.06), "bark", 2, seg=5)
+    for side in _SIDES:
+        u = -0.42
+        while u < 0.42:
+            w = 0.26 + _jitter(rng, 0.06)
+            u1 = min(u + w, 0.43)
+            _fbox(p, side, u, u1, 0.08 + _jitter(rng, 0.04), 0.86 + _jitter(rng, 0.06), -0.03, 0.0,
+                  rng.choice(["hide", "hide", "leaf_dry"]), rng.choice([2, 3]))
+            u = u1 + 0.02
+        _fbox(p, side, -0.5, 0.5, 0.5, 0.54, 0.0, 0.025, "bark", 1)
+    for i in range(5):
+        p.rock(rng, _jitter(rng, 0.3), 0.88, _jitter(rng, 0.3), 0.5, 0.18, 0.5, "leaf_dry", rng.choice([1, 2]))
+    return p
+
+
+def wall_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # Wattle and daub: hazel rods woven between stakes, clay and dung pressed over the lower part, the weave
+    # left bare above, a thatch coping to keep the rain off the top. The walls of the first farmers' houses.
+    p.box(-0.5, 0.5, 0.0, 0.94, -0.5, 0.5, "daub", 2, top=2)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.0, 0.52 + _jitter(rng, 0.05), 0.0, 0.03, "daub", 3)
+        for k in range(4):
+            y = 0.56 + k * 0.09
+            off = 0.0 if k % 2 else 0.012
+            _fbox(p, side, -0.5, 0.5, y, y + 0.07, off, off + 0.02, "wattle", 2 + k % 2)
+        for u in (-0.33, 0.0, 0.33):
+            _fbox(p, side, u - 0.02, u + 0.02, 0.5, 0.94, 0.0, 0.035, "bark", 1)
+    _coping(p, 0.9, 1.06, 0.05, "thatch", [2, 3])
+    return p
+
+
+def wall_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Bronze Age town house wall: clay and rubble plastered and lime-washed, laced with horizontal timbers at
+    # the foot, the middle and the top (as at Troy, Knossos and the Anatolian towns), on a stone footing.
+    p.box(-0.5, 0.5, 0.0, 1.0, -0.5, 0.5, "plaster", 3, top=3)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.0, 0.12, 0.0, 0.035, "sandstone", 2)
+        for y in (0.14, 0.5, 0.9):
+            _fbox(p, side, -0.5, 0.5, y, y + 0.07, 0.0, 0.03, "timber_dark", 1)
+    p.box(-0.5, 0.5, 1.0, 1.03, -0.5, 0.5, "daub", 3, top=3)
+    return p
+
+
+def wall_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman house wall: plastered over its rubble and timber, painted red below and white above, as the walls
+    # of Pompeii and Herculaneum still are, on a stone plinth, with a coping of terracotta tiles.
+    p.box(-0.5, 0.5, 0.0, 0.94, -0.5, 0.5, "plaster", 4, top=4)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.0, 0.08, 0.0, 0.035, "limestone", 3)
+        _fbox(p, side, -0.5, 0.5, 0.08, 0.4, 0.0, 0.02, "roof_tile", 2)
+        _fbox(p, side, -0.5, 0.5, 0.4, 0.43, 0.0, 0.03, "ore_rock", 2)
+    _coping(p, 0.94, 1.04, 0.04, "roof_tile", [2, 3])
+    return p
+
+
+def wall_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A timber-framed wall: an oak frame of sill, posts, rail and plate with a brace in each bay, the panels
+    # filled with wattle and daub and lime-washed, as on the timber-framed houses of medieval towns.
+    p.box(-0.5, 0.5, 0.0, 1.0, -0.5, 0.5, "plaster", 3, top=3)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.0, 0.1, 0.0, 0.035, "timber_dark", 1)
+        _fbox(p, side, -0.5, 0.5, 0.92, 1.02, 0.0, 0.035, "timber_dark", 1)
+        _fbox(p, side, -0.5, 0.5, 0.48, 0.55, 0.0, 0.03, "timber_dark", 1)
+        for u in (-0.5, -0.02, 0.44):
+            _fbox(p, side, u, u + 0.06, 0.1, 0.92, 0.0, 0.035, "timber_dark", 1)
+        lean = 1 if side in ("+x", "+z") else -1
+        _fprism(p, side, [(-0.44 * lean, 0.1), (-0.36 * lean, 0.1), (-0.02 * lean, 0.48), (-0.1 * lean, 0.48)],
+                0.0, 0.03, "timber_dark", 1)
+        _fprism(p, side, [(0.04 * lean, 0.55), (0.12 * lean, 0.55), (0.44 * lean, 0.92), (0.36 * lean, 0.92)], 0.0, 0.03, "timber_dark", 1)
+    return p
+
+
+def wall_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A weatherboarded wall: lapped boards painted blue-grey, white corner boards, on a brick footing, as on the
+    # clapboard houses and cottages of the nineteenth century. One colour for every variant, since the variant
+    # is picked per wall cell and a house painted in patches would look wrong.
+    paint = "tunic"
+    p.box(-0.5, 0.5, 0.0, 1.0, -0.5, 0.5, paint, 2, top=2)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.0, 0.14, 0.0, 0.035, "roof_tile", 1)
+        for k in range(7):
+            y = 0.14 + k * 0.12
+            _fbox(p, side, -0.5, 0.5, y, y + 0.12, 0.0, 0.025, paint, 3)
+            _fbox(p, side, -0.5, 0.5, y, y + 0.015, 0.0, 0.03, paint, 1)
+        for u in (-0.5, 0.45):
+            _fbox(p, side, u, u + 0.05, 0.14, 1.0, 0.0, 0.035, "plaster", 4)
+    p.box(-0.5, 0.5, 1.0, 1.03, -0.5, 0.5, "plaster", 4, top=4)
+    return p
+
+
+def wall_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A modern house wall: render and panel cladding in pale grey with vertical joints, a dark plinth and a
+    # white fascia along the top, as on the timber-frame and block houses of the late twentieth century.
+    p.box(-0.5, 0.5, 0.0, 1.0, -0.5, 0.5, "ore_silver", 3, top=3)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.0, 0.12, 0.0, 0.03, "iron", 1)
+        _fbox(p, side, -0.5, 0.5, 0.12, 0.92, 0.0, 0.025, "ore_silver", 3)
+        for u in (-0.35, -0.02, 0.31):
+            _fbox(p, side, u, u + 0.03, 0.12, 0.92, 0.0, 0.03, "ore_steel", 2)
+        _fbox(p, side, -0.5, 0.5, 0.92, 1.02, 0.0, 0.035, "plaster", 4)
+    return p
+
+
+def wall_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A wall of the coming age: smooth white shell panels with rounded joints, a band of dark glass along the
+    # top and a light strip at the foot.
+    p.box(-0.5, 0.5, 0.0, 1.0, -0.5, 0.5, "plaster", 4, top=4)
+    for side in _SIDES:
+        _fbox(p, side, -0.5, 0.5, 0.06, 0.1, 0.0, 0.03, "blueprint", 4)
+        _fbox(p, side, -0.46, 0.46, 0.12, 0.7, 0.0, 0.03, "plaster", 4)
+        _fbox(p, side, -0.5, 0.5, 0.74, 0.94, 0.0, 0.025, "glass", 4)
+    return p
+
+
+def _door_frame(p, jamb, jamb_shade, lintel, lintel_shade, top=0.84, width=0.28, cap_to=1.02):
+    """Jambs either side of the passage and a lintel over it, the wall line running along z."""
+    for z0, z1 in ((-0.5, -width), (width, 0.5)):
+        p.box(-0.5, 0.5, 0.0, cap_to, z0, z1, jamb, jamb_shade, top=jamb_shade)
+    p.box(-0.5, 0.5, top, cap_to, -width, width, lintel, lintel_shade, top=lintel_shade)
+
+
+# A door cell is as deep as the wall, a whole cell, so a single leaf in the middle would sit in shadow at the
+# end of a tunnel. Each door here hangs a leaf just inside both faces, so the door reads from either side of
+# the wall, as a door does on a real house however thick its wall.
+_LEAF = (-0.44, 0.44)
+
+
+def door_stone_age(rng: random.Random) -> Prop:
+    p = Prop()
+    # A hide hung over the hut's doorway between two poles, a pole across the top, brush heaped over it.
+    _door_frame(p, "bark", 1, "bark", 1, top=0.86, width=0.3, cap_to=0.9)
+    for z in (-0.3, 0.3):
+        for x in (-0.47, 0.47):
+            p.cyl_y(x, z, 0.05, 0.0, 1.08, "bark", 2, seg=5)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.46, -0.34), (0.34, 0.46)):
+            _fbox(p, side, u0, u1, 0.08, 0.84, 0.0, 0.025, "hide", 2)
+    for side in ("+z", "-z"):
+        _fbox(p, side, -0.42, 0.42, 0.08, 0.84, 0.0, 0.025, "hide", 3)
+    for xc in _LEAF:
+        p.box(xc - 0.02, xc + 0.02, 0.12, 0.86, -0.29, 0.29, "hide", 3)
+        p.box(xc - 0.035, xc + 0.035, 0.8, 0.86, -0.31, 0.31, "hide", 2)
+    for i in range(4):
+        p.rock(rng, _jitter(rng, 0.3), 0.88, _jitter(rng, 0.3), 0.5, 0.16, 0.5, "leaf_dry", rng.choice([1, 2]))
+    return p
+
+
+def door_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A wattle hurdle for a door, set in a wattle-and-daub wall under a thatch coping, a post at either side.
+    _door_frame(p, "daub", 2, "bark", 1, top=0.82, width=0.28, cap_to=0.94)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.5, -0.32), (0.32, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.52, 0.0, 0.03, "daub", 3)
+            for k in range(4):
+                y = 0.56 + k * 0.09
+                _fbox(p, side, u0, u1, y, y + 0.07, 0.0, 0.02 + 0.012 * (k % 2), "wattle", 2 + k % 2)
+        for u0, u1 in ((-0.32, -0.27), (0.27, 0.32)):
+            _fbox(p, side, u0, u1, 0.0, 0.94, 0.0, 0.035, "bark", 1)
+    for xc in _LEAF:
+        for k in range(7):
+            y = 0.06 + k * 0.105
+            o = 0.01 * (k % 2)
+            p.box(xc - 0.025 + o, xc + 0.025 + o, y, y + 0.08, -0.27, 0.27, "wattle", 2 + k % 2)
+        for z in (-0.2, 0.0, 0.2):
+            p.box(xc - 0.035, xc + 0.035, 0.02, 0.8, z - 0.015, z + 0.015, "bark", 1)
+    _coping(p, 0.9, 1.06, 0.05, "thatch", [2, 3])
+    return p
+
+
+def door_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A lime-washed doorway in a timber-laced wall, a timber lintel and stone threshold, the door a reed mat
+    # rolled up under the lintel by day, as in the mud-brick and plaster towns of the Bronze Age.
+    _door_frame(p, "plaster", 3, "plaster", 3, top=0.8, width=0.26, cap_to=1.0)
+    p.box(-0.5, 0.5, 0.0, 0.04, -0.26, 0.26, "sandstone", 2)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.5, -0.26), (0.26, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.12, 0.0, 0.035, "sandstone", 2)
+            _fbox(p, side, u0, u1, 0.14, 0.21, 0.0, 0.03, "timber_dark", 1)
+            _fbox(p, side, u0, u1, 0.5, 0.57, 0.0, 0.03, "timber_dark", 1)
+        _fbox(p, side, -0.5, 0.5, 0.74, 0.82, 0.0, 0.035, "timber_dark", 1)
+        _fbox(p, side, -0.5, 0.5, 0.9, 0.97, 0.0, 0.03, "timber_dark", 1)
+    for xc in _LEAF:
+        p.cyl_z(-0.25, 0.25, xc, 0.68, 0.055, "wattle", 3, seg=7)
+        p.box(xc - 0.012, xc + 0.012, 0.42, 0.68, -0.22, 0.22, "wattle", 2)
+    p.box(-0.5, 0.5, 1.0, 1.03, -0.5, 0.5, "daub", 3, top=3)
+    return p
+
+
+def door_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman house door: two leaves studded with bronze in a dressed stone frame, a stone threshold and a
+    # moulded lintel, the wall painted red below, as at the house doors of Pompeii.
+    _door_frame(p, "plaster", 4, "limestone", 3, top=0.82, width=0.3, cap_to=0.94)
+    p.box(-0.5, 0.5, 0.0, 0.04, -0.3, 0.3, "limestone", 3)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.5, -0.36), (0.36, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.08, 0.0, 0.035, "limestone", 3)
+            _fbox(p, side, u0, u1, 0.08, 0.4, 0.0, 0.02, "roof_tile", 2)
+        for u0, u1 in ((-0.36, -0.3), (0.3, 0.36)):
+            _fbox(p, side, u0, u1, 0.0, 0.88, 0.0, 0.04, "limestone", 3)
+        _fbox(p, side, -0.4, 0.4, 0.82, 0.9, 0.0, 0.05, "limestone", 3)
+    for xc in _LEAF:
+        for z0, z1 in ((-0.29, -0.005), (0.005, 0.29)):
+            p.box(xc - 0.025, xc + 0.025, 0.04, 0.82, z0, z1, "timber_dark", 2)
+            for k in range(3):
+                y = 0.18 + k * 0.24
+                for zz in (z0 + 0.07, z1 - 0.07):
+                    p.box(xc - 0.035, xc + 0.035, y, y + 0.03, zz - 0.015, zz + 0.015, "copper", 3)
+    _coping(p, 0.94, 1.04, 0.04, "roof_tile", [2, 3])
+    return p
+
+
+def door_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A door in a timber-framed wall: oak boards on ledges with long iron strap hinges, between two stout door
+    # posts under a timber head cut to a pointed arch, the frame round it the same oak as the wall's.
+    _door_frame(p, "plaster", 3, "plaster", 3, top=0.7, width=0.27, cap_to=1.0)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.5, -0.33), (0.33, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.1, 0.0, 0.035, "timber_dark", 1)
+            _fbox(p, side, u0, u1, 0.48, 0.55, 0.0, 0.03, "timber_dark", 1)
+        _fbox(p, side, -0.5, 0.5, 0.92, 1.02, 0.0, 0.035, "timber_dark", 1)
+        for u0, u1 in ((-0.5, -0.44), (-0.34, -0.27), (0.27, 0.34), (0.44, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.92, 0.0, 0.035, "timber_dark", 1)
+        _fprism(p, side, [(-0.27, 0.66), (-0.27, 0.74), (0.0, 0.9), (0.27, 0.74), (0.27, 0.66), (0.0, 0.82)],
+                0.0, 0.035, "timber_dark", 1)
+    for xc in _LEAF:
+        p.box(xc - 0.025, xc + 0.025, 0.0, 0.7, -0.27, 0.27, "wood_pale", 2)
+        p.prism_x(xc - 0.025, xc + 0.025, [(-0.27, 0.7), (0.27, 0.7), (0.0, 0.84)], "wood_pale", [2])
+        for z in (-0.135, 0.0, 0.135):
+            p.box(xc - 0.03, xc + 0.03, 0.0, 0.72, z - 0.005, z + 0.005, "timber_dark", 2)
+        for y in (0.16, 0.52):
+            p.box(xc - 0.04, xc + 0.04, y, y + 0.04, -0.26, 0.2, "iron", 1)
+    return p
+
+
+def door_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A nineteenth-century front door: four panels painted a strong colour, a brass knob, a semicircular
+    # fanlight of glass over it, in a white doorcase with a stone step, in a weatherboarded wall.
+    paint = rng.choice(["berry", "leaf", "timber_dark", "iron"])
+    _door_frame(p, "tunic", 2, "tunic", 2, top=0.82, width=0.25, cap_to=1.0)
+    p.box(-0.5, 0.5, 1.0, 1.03, -0.5, 0.5, "plaster", 4, top=4)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.5, -0.31), (0.31, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.14, 0.0, 0.035, "roof_tile", 1)
+            for k in range(7):
+                y = 0.14 + k * 0.12
+                _fbox(p, side, u0, u1, y, y + 0.12, 0.0, 0.025, "tunic", 3)
+                _fbox(p, side, u0, u1, y, y + 0.015, 0.0, 0.03, "tunic", 1)
+        for u0, u1 in ((-0.31, -0.25), (0.25, 0.31)):
+            _fbox(p, side, u0, u1, 0.0, 0.96, 0.0, 0.035, "plaster", 4)
+        _fbox(p, side, -0.36, 0.36, 0.94, 1.0, 0.0, 0.045, "plaster", 4)
+        _fbox(p, side, -0.25, 0.25, 0.82, 0.94, 0.0, 0.03, "plaster", 4)
+    p.box(-0.58, 0.58, 0.0, 0.06, -0.3, 0.3, "granite", 3, top=3)
+    for xc in _LEAF:
+        p.box(xc - 0.025, xc + 0.025, 0.06, 0.82, -0.25, 0.25, paint, 2)
+        p.prism_x(xc - 0.02, xc + 0.02, [(-0.25, 0.7), (-0.18, 0.79), (-0.06, 0.82), (0.06, 0.82), (0.18, 0.79),
+                                          (0.25, 0.7)], "glass", [3])
+        for y0, y1 in ((0.12, 0.34), (0.4, 0.64)):
+            for z0, z1 in ((-0.21, -0.03), (0.03, 0.21)):
+                p.box(xc - 0.035, xc + 0.035, y0, y1, z0, z1, paint, 3)
+        p.box(xc - 0.05, xc + 0.05, 0.36, 0.39, 0.15, 0.18, "copper", 4)
+    return p
+
+
+def door_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A modern front door: a flush door with a tall strip of glass beside the handle, a white frame in clad
+    # wall, a small canopy over it and a concrete step.
+    leaf = rng.choice(["wood_pale", "iron", "plaster"])
+    _door_frame(p, "ore_silver", 3, "ore_silver", 3, top=0.84, width=0.26, cap_to=1.0)
+    for side in ("+x", "-x"):
+        for u0, u1 in ((-0.5, -0.3), (0.3, 0.5)):
+            _fbox(p, side, u0, u1, 0.0, 0.12, 0.0, 0.03, "iron", 1)
+            _fbox(p, side, u0, u1, 0.92, 1.02, 0.0, 0.035, "plaster", 4)
+        for u0, u1 in ((-0.3, -0.26), (0.26, 0.3)):
+            _fbox(p, side, u0, u1, 0.0, 0.88, 0.0, 0.03, "plaster", 4)
+        _fbox(p, side, -0.36, 0.36, 0.88, 0.91, 0.0, 0.16, "plaster", 4)
+    p.box(-0.62, 0.62, 0.0, 0.05, -0.32, 0.32, "limestone", 3, top=3)
+    for xc in _LEAF:
+        p.box(xc - 0.025, xc + 0.025, 0.05, 0.84, -0.26, 0.26, leaf, 3)
+        p.box(xc - 0.03, xc + 0.03, 0.12, 0.76, 0.12, 0.18, "glass", 4)
+        p.box(xc - 0.045, xc + 0.045, 0.42, 0.44, -0.2, -0.12, "ore_steel", 3)
+    return p
+
+
+def door_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A door of the coming age: a silver panel that slides into the wall, held a hand's width open, its frame
+    # traced with a light strip, in a white shell wall.
+    _door_frame(p, "plaster", 4, "plaster", 4, top=0.88, width=0.28, cap_to=1.0)
+    for side in ("+x", "-x"):
+        _fbox(p, side, -0.5, 0.5, 0.06, 0.1, 0.0, 0.03, "blueprint", 4)
+        for u0, u1 in ((-0.31, -0.28), (0.28, 0.31)):
+            _fbox(p, side, u0, u1, 0.0, 0.9, 0.0, 0.03, "blueprint", 4)
+        _fbox(p, side, -0.31, 0.31, 0.88, 0.91, 0.0, 0.03, "blueprint", 4)
+        _fbox(p, side, -0.5, -0.31, 0.74, 0.94, 0.0, 0.025, "glass", 4)
+        _fbox(p, side, 0.31, 0.5, 0.74, 0.94, 0.0, 0.025, "glass", 4)
+    for xc in _LEAF:
+        p.box(xc - 0.025, xc + 0.025, 0.0, 0.88, -0.28, 0.18, "ore_silver", 3)
+        p.box(xc - 0.03, xc + 0.03, 0.4, 0.44, 0.1, 0.16, "blueprint", 4)
+    return p
+
+
 def blueprint_outline(width: float, depth: float, height: float):
     """The ghost outline every Blueprint_<X> uses: bars along the twelve edges of the footprint box."""
 
@@ -1654,4 +2015,20 @@ FAMILIES = {
     "TableStonecutter_Classical": stonecutter_classical,
     "TableStonecutter_Information": stonecutter_modern,
     "TableStonecutter_Exotic": stonecutter_exotic,
+    "Wall_SticksAndStones": wall_stone_age,
+    "Wall_Agrarian": wall_farming,
+    "Wall_Bronze": wall_bronze,
+    "Wall_Classical": wall_classical,
+    "Wall_Medieval": wall_medieval,
+    "Wall_Industrial": wall_industrial,
+    "Wall_Information": wall_modern,
+    "Wall_Exotic": wall_exotic,
+    "Door_SticksAndStones": door_stone_age,
+    "Door_Agrarian": door_farming,
+    "Door_Bronze": door_bronze,
+    "Door_Classical": door_classical,
+    "Door_Medieval": door_medieval,
+    "Door_Industrial": door_industrial,
+    "Door_Information": door_modern,
+    "Door_Exotic": door_exotic,
 }
