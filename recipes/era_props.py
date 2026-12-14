@@ -62,6 +62,19 @@ shells with light strips), then palette and finish.
   a flat-roofed mud-brick store (Bronze), a plastered store under terracotta tiles (Classical), the
   shipped log hut (Medieval), a corrugated-iron shed (Industrial), a shipping container (Information),
   a store pod.
+- TrapSpike (from farming, the shipped stakes): Roman lilia pits under brushwood (Classical), spiked
+  boards and caltrops (Medieval), a barbed-wire entanglement (Industrial), concertina razor wire
+  (Information), a retractable spike plate.
+- PassiveCooler (from the Bronze Age, the shipped zeer pot): a mud-brick malqaf over a basin (Classical),
+  a plastered badgir tower (Medieval), an ice tub behind a wet sacking screen (Industrial), a clay
+  honeycomb evaporative cooler (Information), a radiative cooling panel.
+- Heater, Cooler and Battery (from the Industrial age; the shipped models are today's): a copper bowl
+  fire, a walnut console room cooler and glass-jar cells on a rack (Industrial); a glowing panel, a
+  frost-fin pillar and a capsule cell.
+- WindTurbine and Turret_Mini (today's shipped models): a helical vertical-axis turbine and a sentry dome.
+- TrapIED and TrapIEDIncendiary (from the gunpowder age; the shipped charges are today's): a stone
+  fougasse and clay naphtha pots (Medieval), a buried shell and a flame fougasse drum (Industrial), and
+  smart mines.
 """
 
 from __future__ import annotations
@@ -2456,6 +2469,593 @@ def hut_exotic(rng: random.Random) -> Prop:
     return p
 
 
+# ---------------------------------------------------------------- batch 6: traps, cooling, heat, power
+
+
+def _frustum(p, a, b, r0, r1, swatch, shade, seg=8, cap0=True, cap1=True):
+    """A cylinder or cone from point a (radius r0) to point b (radius r1), at any slant."""
+    d = [b[i] - a[i] for i in range(3)]
+    n = math.sqrt(sum(c * c for c in d))
+    d = [c / n for c in d]
+    up = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    u = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]]
+    un = math.sqrt(sum(c * c for c in u))
+    u = [c / un for c in u]
+    w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]]
+
+    def ring(c, r):
+        out = []
+        for k in range(seg):
+            t = 2 * math.pi * k / seg
+            out.append(p.v(*[c[i] + r * (math.cos(t) * u[i] + math.sin(t) * w[i]) for i in range(3)]))
+        return out
+
+    ra = ring(a, r0)
+    rb = [p.v(*b)] * seg if r1 <= 0 else ring(b, r1)
+    for k in range(seg):
+        j = (k + 1) % seg
+        if r1 <= 0:
+            p.face([ra[k], ra[j], rb[0]], swatch, shade)
+        else:
+            p.face([ra[k], ra[j], rb[j], rb[k]], swatch, shade)
+    if cap0:
+        p.face(list(reversed(ra)), swatch, max(0, shade - 1))
+    if cap1 and r1 > 0:
+        p.face(rb, swatch, shade)
+
+
+def _ground_pad(p, rng, swatch="soil", shade=1, r=0.48, h=0.02, seg=9):
+    """Trodden earth under a trap, slightly irregular so neighbouring traps do not tile."""
+    p.cyl_y(_jitter(rng, 0.01), _jitter(rng, 0.01), r, 0.0, h, swatch, shade, seg=seg, top=shade + 1)
+
+
+def trap_lilia(rng: random.Random) -> Prop:
+    p = Prop()
+    # Lilia, as dug before a Roman siege line: round pits, each with a fire-hardened stake standing in it,
+    # the mouths half hidden under brushwood and a few iron-hooked stimuli logs between them.
+    _ground_pad(p, rng, "soil", 1)
+    for cx in (-0.22, 0.22):
+        for cz in (-0.22, 0.22):
+            cx2, cz2 = cx + _jitter(rng, 0.02), cz + _jitter(rng, 0.02)
+            # the spoil heaped round the pit mouth, the dark hole inside it
+            p.cyl_y(cx2, cz2, 0.17, 0.02, 0.06, "soil", 2, seg=8, top=3, r1=0.14)
+            p.cyl_y(cx2, cz2, 0.12, 0.06, 0.062, "soil", 0, seg=8)
+            h = rng.uniform(0.3, 0.38)
+            _frustum(p, (cx2, 0.05, cz2), (cx2 + _jitter(rng, 0.02), 0.05 + h, cz2 + _jitter(rng, 0.02)),
+                     0.03, 0.0, "wood_pale", 3, seg=5)
+            for k in range(3):
+                a = rng.uniform(0, math.pi)
+                dx, dz = 0.13 * math.cos(a), 0.13 * math.sin(a)
+                _rod(p, (cx2 - dx, 0.075, cz2 - dz), (cx2 + dx, 0.085, cz2 + dz), 0.008,
+                     rng.choice(["leaf_dry", "bark"]), 2)
+    for cx in (-0.02, 0.03):
+        cz = _jitter(rng, 0.3)
+        p.box(cx - 0.03, cx + 0.03, 0.02, 0.06, cz - 0.05, cz + 0.05, "bark", 1)
+        _rod(p, (cx, 0.06, cz), (cx, 0.11, cz - 0.02), 0.006, "iron", 1)
+    return p
+
+
+def _caltrop(p, rng, cx, cz, s=0.035):
+    """Four iron points from a centre, so one always stands up however it falls."""
+    c = (cx, s * 0.35 + 0.02, cz)
+    a0 = rng.uniform(0, 2 * math.pi)
+    tips = [(cx, c[1] + s, cz)]
+    for k in range(3):
+        a = a0 + k * 2 * math.pi / 3
+        tips.append((cx + s * 0.94 * math.cos(a), 0.02, cz + s * 0.94 * math.sin(a)))
+    for t in tips:
+        _frustum(p, c, t, 0.006, 0.0, "iron", 1, seg=3, cap0=False)
+
+
+def trap_caltrops(rng: random.Random) -> Prop:
+    p = Prop()
+    # A medieval approach sown against men and horses: nail-studded planks laid in the grass with the
+    # points up, and iron caltrops scattered round them.
+    _ground_pad(p, rng, "soil", 2)
+    for k, (cx, cz, a) in enumerate(((-0.17, -0.12, 0.1), (0.16, 0.14, -0.25))):
+        a += _jitter(rng, 0.1)
+        ca, sa = math.cos(a), math.sin(a)
+        # a plank turned by a, built from its corners
+        corners = [(-0.3, -0.07), (0.3, -0.07), (0.3, 0.07), (-0.3, 0.07)]
+        lo = [p.v(cx + x * ca - z * sa, 0.02, cz + x * sa + z * ca) for x, z in corners]
+        hi = [p.v(cx + x * ca - z * sa, 0.045, cz + x * sa + z * ca) for x, z in corners]
+        for i in range(4):
+            j = (i + 1) % 4
+            p.face([lo[i], lo[j], hi[j], hi[i]], "plank", 1)
+        p.face(list(reversed(lo)), "plank", 0)
+        p.face(hi, "plank", 2)
+        for i in range(5):
+            for zz in (-0.035, 0.035):
+                x = -0.24 + i * 0.12
+                px, pz = cx + x * ca - zz * sa, cz + x * sa + zz * ca
+                _frustum(p, (px, 0.045, pz), (px, 0.1, pz), 0.006, 0.0, "iron", 1, seg=3, cap0=False)
+    for _ in range(9):
+        _caltrop(p, rng, rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4))
+    return p
+
+
+def _barb_line(p, rng, a, b, r=0.004, barbs=5):
+    _rod(p, a, b, r, "iron", 1)
+    for k in range(barbs):
+        t = (k + 0.5) / barbs
+        c = [a[i] + (b[i] - a[i]) * t for i in range(3)]
+        p.box(c[0] - 0.012, c[0] + 0.012, c[1] - 0.004, c[1] + 0.004, c[2] - 0.004, c[2] + 0.004, "iron", 2)
+
+
+def trap_barbed_wire(rng: random.Random) -> Prop:
+    p = Prop()
+    # A barbed-wire entanglement of the Great War: iron screw pickets in two rows, wire strung between them
+    # at shin and knee height and crossed diagonally, so a man cannot step through.
+    _ground_pad(p, rng, "soil", 1)
+    posts = []
+    for z in (-0.3, 0.3):
+        for x in (-0.36, 0.0, 0.36):
+            px, pz = x + _jitter(rng, 0.03), z + _jitter(rng, 0.03)
+            h = 0.5 + _jitter(rng, 0.04)
+            p.box(px - 0.016, px + 0.016, 0.02, h, pz - 0.006, pz + 0.006, "iron", 0)
+            p.box(px - 0.006, px + 0.006, 0.02, h, pz - 0.016, pz + 0.016, "iron", 1)
+            posts.append((px, h, pz))
+    front, back = posts[:3], posts[3:]
+    for row in (front, back):
+        for (x0, h0, z0), (x1, h1, z1) in zip(row, row[1:]):
+            for y in (0.16, 0.34, 0.48):
+                if y < min(h0, h1):
+                    _barb_line(p, rng, (x0, y + _jitter(rng, 0.01), z0), (x1, y + _jitter(rng, 0.01), z1), barbs=2)
+    for (x0, h0, z0), (x1, h1, z1) in zip(front, back):
+        _barb_line(p, rng, (x0, h0 - 0.02, z0), (x1, 0.08, z1), barbs=3)
+        _barb_line(p, rng, (x0, 0.08, z0), (x1, h1 - 0.02, z1), barbs=3)
+    return p
+
+
+def trap_razor_wire(rng: random.Random) -> Prop:
+    p = Prop()
+    # Concertina razor wire as laid today: a coil stretched across the ground, held by angle-iron pickets,
+    # bright steel against the dirt.
+    _ground_pad(p, rng, "soil", 1)
+    r, n, seg = 0.24, 8, 8
+    for k in range(n):
+        x = -0.4 + 0.8 * k / (n - 1)
+        tilt = 0.35 * (1 if k % 2 else -1)
+        pts = []
+        for i in range(seg):
+            t = 2 * math.pi * i / seg
+            y, z = 0.03 + r + r * math.sin(t), r * math.cos(t) * 0.95
+            pts.append((x + tilt * r * math.cos(t) * 0.25, y, z + _jitter(rng, 0.005)))
+        for i in range(seg):
+            _rod(p, pts[i], pts[(i + 1) % seg], 0.006, "ore_silver", 3)
+    for x in (-0.42, 0.42):
+        p.box(x - 0.015, x + 0.015, 0.0, 0.56, -0.015, 0.015, "ore_steel", 1)
+        p.box(x - 0.015, x + 0.004, 0.0, 0.56, -0.015, -0.004, "ore_steel", 0)
+    _rod(p, (-0.42, 0.52, 0.0), (0.42, 0.52, 0.0), 0.004, "ore_silver", 2)
+    return p
+
+
+def trap_spike_plate(rng: random.Random) -> Prop:
+    p = Prop()
+    # A retractable spike plate of the coming age: a dark plate laid flush in the path, seams lit along its
+    # edges, a field of short blades half raised and a sensor stud at its corner.
+    p.box(-0.46, 0.46, 0.0, 0.03, -0.46, 0.46, "plaster", 3, top=4)
+    p.box(-0.4, 0.4, 0.03, 0.04, -0.4, 0.4, "iron", 0)
+    for x0, x1, z0, z1 in ((-0.42, 0.42, -0.42, -0.4), (-0.42, 0.42, 0.4, 0.42),
+                           (-0.42, -0.4, -0.4, 0.4), (0.4, 0.42, -0.4, 0.4)):
+        p.box(x0, x1, 0.03, 0.036, z0, z1, "blueprint", 4)
+    for i in range(5):
+        for j in range(5):
+            x, z = -0.32 + i * 0.16, -0.32 + j * 0.16
+            h = 0.05 + 0.05 * ((i + j + rng.randrange(2)) % 3)
+            _frustum(p, (x, 0.04, z), (x, 0.04 + h, z), 0.022, 0.0, "ore_silver", 3, seg=4, cap0=False)
+    p.cyl_y(0.36, 0.36, 0.03, 0.04, 0.06, "blueprint", 4, seg=8)
+    return p
+
+
+# PassiveCooler: from the Bronze Age clay pot to the radiative panel.
+
+
+def cooler_malqaf(rng: random.Random) -> Prop:
+    p = Prop()
+    # A malqaf as built in Egypt and the Levant: a squat mud-brick shaft with one wide mouth turned to the
+    # prevailing wind, its sloped roof, and a water basin at its foot that the air crosses before the room.
+    p.box(-0.4, 0.4, 0.0, 0.06, -0.4, 0.4, "sandstone", 2, top=3)
+    p.box(-0.3, 0.3, 0.06, 1.05, 0.0, 0.36, "daub", 2, top=3)
+    # the mouth: an opening on the -z face, framed in timber, a dark void behind
+    p.box(-0.26, 0.26, 0.7, 1.05, -0.04, 0.0, "daub", 2)
+    p.box(-0.22, 0.22, 0.74, 0.98, -0.045, -0.04, "timber_dark", 0)
+    p.box(-0.26, 0.26, 0.7, 0.73, -0.06, -0.04, "timber_dark", 1)
+    p.prism_x(-0.32, 0.32, [(-0.06, 1.05), (0.38, 1.05), (0.38, 1.12), (-0.06, 1.28)], "daub", [2, 2, 3, 3])
+    # mud-brick coursing on the face
+    for y in (0.3, 0.5):
+        p.box(-0.305, 0.305, y, y + 0.015, -0.005, 0.365, "plaster", 1)
+    # the basin before it, and a water jar
+    p.box(-0.3, 0.3, 0.06, 0.16, -0.38, -0.08, "sandstone", 2, top=3)
+    p.box(-0.26, 0.26, 0.12, 0.15, -0.34, -0.12, "glass", 1)
+    p.cyl_y(0.33, -0.3, 0.06, 0.06, 0.26, "daub", 1, seg=7, r1=0.04)
+    return p
+
+
+def cooler_badgir(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Persian badgir: a tall plastered windcatcher tower open on four sides, its shafts split by thin
+    # vertical vanes, a timber cornice and a cool pool at its foot.
+    p.box(-0.42, 0.42, 0.0, 0.05, -0.42, 0.42, "sandstone", 2, top=3)
+    p.box(-0.26, 0.26, 0.05, 1.3, -0.26, 0.26, "plaster", 2, top=3)
+    for side in range(4):
+        for k in range(4):
+            u = -0.18 + k * 0.12
+            if side == 0:
+                p.box(u - 0.035, u + 0.035, 1.3, 1.78, -0.26, -0.18, "plaster", 2)
+            elif side == 1:
+                p.box(u - 0.035, u + 0.035, 1.3, 1.78, 0.18, 0.26, "plaster", 2)
+            elif side == 2:
+                p.box(-0.26, -0.18, 1.3, 1.78, u - 0.035, u + 0.035, "plaster", 2)
+            else:
+                p.box(0.18, 0.26, 1.3, 1.78, u - 0.035, u + 0.035, "plaster", 2)
+    p.box(-0.18, 0.18, 1.3, 1.78, -0.18, 0.18, "timber_dark", 0)
+    p.box(-0.3, 0.3, 1.78, 1.84, -0.3, 0.3, "timber_dark", 1, top=2)
+    p.box(-0.27, 0.27, 1.84, 1.9, -0.27, 0.27, "plaster", 3, top=3)
+    p.box(-0.3, 0.3, 1.26, 1.3, -0.3, 0.3, "timber_dark", 1)
+    p.box(-0.06, 0.06, 0.05, 0.4, -0.265, -0.26, "timber_dark", 0)
+    p.box(-0.34, 0.34, 0.05, 0.1, -0.42, -0.28, "sandstone", 3)
+    p.box(-0.3, 0.3, 0.08, 0.105, -0.4, -0.3, "glass", 1)
+    return p
+
+
+def cooler_icebox(rng: random.Random) -> Prop:
+    p = Prop()
+    # How a room was cooled before machines: a block of cut ice from the ice house in a galvanised tub on
+    # an iron stand, and a wet sacking screen hung on a frame in front of it to catch the draught.
+    for x in (-0.18, 0.18):
+        for z in (-0.3, 0.0):
+            p.box(x - 0.015, x + 0.015, 0.0, 0.3, z - 0.015, z + 0.015, "iron", 0)
+    p.cyl_y(0.0, -0.15, 0.24, 0.3, 0.5, "ore_silver", 2, seg=10, r1=0.27, top=1)
+    p.cyl_y(0.0, -0.15, 0.255, 0.48, 0.5, "ore_silver", 3, seg=10)
+    p.box(-0.13, 0.13, 0.44, 0.68, -0.27, -0.04, "glass", 3, top=4)
+    p.box(-0.1, 0.12, 0.68, 0.72, -0.22, -0.06, "glass", 4)
+    # the screen: two posts and a rail, sacking hanging in folds
+    for x in (-0.34, 0.34):
+        p.box(x - 0.02, x + 0.02, 0.0, 0.92, 0.22, 0.26, "wood_pale", 1)
+    p.box(-0.36, 0.36, 0.9, 0.93, 0.22, 0.26, "wood_pale", 2)
+    for k in range(6):
+        x0 = -0.32 + k * 0.107
+        z = 0.24 + (0.012 if k % 2 else -0.012)
+        p.box(x0, x0 + 0.107, 0.12, 0.9, z - 0.006, z + 0.006, "hide", 2 + (k % 2))
+    p.box(-0.32, 0.32, 0.0, 0.03, 0.16, 0.34, "iron", 1, top=2)
+    return p
+
+
+def cooler_honeycomb(rng: random.Random) -> Prop:
+    p = Prop()
+    # A present-day clay evaporative cooler: a honeycomb of terracotta tubes in a steel frame, water from a
+    # tank on top trickling over them, a slim fan behind pulling air through.
+    p.box(-0.4, 0.4, 0.0, 0.08, -0.2, 0.24, "ore_steel", 1, top=2)
+    p.box(-0.36, 0.36, 0.08, 0.12, -0.16, 0.2, "glass", 2)
+    for row in range(5):
+        y = 0.22 + row * 0.13
+        off = 0.06 if row % 2 else 0.0
+        for col in range(5):
+            x = -0.26 + off + col * 0.12
+            if abs(x) > 0.33:
+                continue
+            _frustum(p, (x, y, -0.12), (x, y, 0.08), 0.058, 0.058, "sandstone", 2 + (row + col) % 2, seg=6)
+            _frustum(p, (x, y, -0.121), (x, y, -0.12), 0.03, 0.03, "soil", 0, seg=6, cap0=False)
+    for x in (-0.38, 0.38):
+        p.box(x - 0.02, x + 0.02, 0.08, 0.92, -0.14, 0.1, "ore_steel", 1)
+    p.box(-0.4, 0.4, 0.86, 0.96, -0.16, 0.12, "ore_steel", 2, top=3)
+    p.cyl_y(0.0, 0.26, 0.14, 0.0, 0.7, "ore_steel", 0, seg=10)
+    p.cyl_y(0.0, 0.26, 0.12, 0.7, 0.72, "iron", 0, seg=10)
+    return p
+
+
+def cooler_radiative(rng: random.Random) -> Prop:
+    p = Prop()
+    # A radiative cooling panel of the coming age: a white film panel tilted to the open sky that sheds
+    # heat even at noon, a lit edge, and the cold loop pipes running down into the floor.
+    p.box(-0.38, 0.38, 0.0, 0.06, -0.3, 0.3, "plaster", 4, top=4)
+    for x in (-0.3, 0.3):
+        _rod(p, (x, 0.06, 0.18), (x, 0.72, 0.18), 0.02, "plaster", 3)
+        _rod(p, (x, 0.06, -0.18), (x, 0.38, -0.18), 0.02, "plaster", 3)
+    lo, hi = (0.32, -0.3), (0.82, 0.26)  # (y, z) of the panel's low and high edge
+    corners = [(-0.42, lo), (0.42, lo), (0.42, hi), (-0.42, hi)]
+    a = [p.v(x, y, z) for x, (y, z) in corners]
+    b = [p.v(x, y + 0.03, z + 0.015) for x, (y, z) in corners]
+    p.face(b, "plaster", 4)
+    p.face(list(reversed(a)), "plaster", 2)
+    for i in range(4):
+        j = (i + 1) % 4
+        p.face([a[i], a[j], b[j], b[i]], "blueprint", 4)
+    for k in range(5):
+        x = -0.32 + k * 0.16
+        _rod(p, (x, lo[0] + 0.035, lo[1] + 0.02), (x, hi[0] + 0.035, hi[1] + 0.02), 0.004, "blueprint", 4)
+    for x in (-0.08, 0.08):
+        _rod(p, (x, 0.06, 0.0), (x, 0.55, 0.0), 0.02, "copper", 2)
+    return p
+
+
+# Heater, Cooler and Battery: their shipped models are today's; the Industrial age gets its own.
+
+
+def heater_bowl_fire(rng: random.Random) -> Prop:
+    p = Prop()
+    # An electric bowl fire of the 1920s and 30s: a polished copper dish on a cast-iron foot, a glowing
+    # element cone at its centre behind a wire guard, the flex running off to the wall.
+    p.cyl_y(0.0, 0.05, 0.17, 0.0, 0.03, "iron", 0, seg=10, top=1)
+    p.cyl_y(0.0, 0.05, 0.03, 0.03, 0.3, "iron", 0, seg=6)
+    # the dish: a shallow cone opening toward -z
+    _frustum(p, (0.0, 0.46, 0.08), (0.0, 0.46, -0.02), 0.06, 0.25, "copper", 3, seg=12, cap1=False)
+    _frustum(p, (0.0, 0.46, -0.02), (0.0, 0.46, -0.035), 0.25, 0.26, "copper", 4, seg=12, cap0=False, cap1=False)
+    _frustum(p, (0.0, 0.46, 0.081), (0.0, 0.46, 0.08), 0.06, 0.06, "copper", 2, seg=12, cap0=False)
+    _frustum(p, (0.0, 0.46, 0.07), (0.0, 0.46, -0.05), 0.05, 0.03, "ore_gold", 4, seg=8)
+    for k in range(4):
+        t = math.pi / 4 + k * math.pi / 2
+        _rod(p, (0.25 * math.cos(t), 0.46 + 0.25 * math.sin(t), -0.035), (0.0, 0.46, -0.13), 0.004, "ore_silver", 2)
+    _rod(p, (0.0, 0.3, 0.08), (0.0, 0.42, 0.08), 0.02, "iron", 1)
+    _rod(p, (0.0, 0.02, 0.2), (0.32, 0.01, 0.4), 0.006, "cloth", 1)
+    return p
+
+
+def heater_panel(rng: random.Random) -> Prop:
+    p = Prop()
+    # A warm panel of the coming age: a slim white sheet on two feet, its face glowing a soft amber, a lit
+    # seam round its edge.
+    for x in (-0.28, 0.28):
+        p.box(x - 0.04, x + 0.04, 0.0, 0.03, -0.1, 0.1, "plaster", 3)
+        p.box(x - 0.015, x + 0.015, 0.03, 0.12, -0.012, 0.012, "plaster", 3)
+    p.box(-0.34, 0.34, 0.12, 0.86, -0.025, 0.025, "plaster", 4, top=4)
+    p.box(-0.3, 0.3, 0.16, 0.82, -0.03, -0.025, "ore_gold", 4)
+    for y in (0.12, 0.86):
+        p.box(-0.34, 0.34, y - 0.005, y + 0.005, -0.031, -0.026, "blueprint", 4)
+    return p
+
+
+def aircooler_console(rng: random.Random) -> Prop:
+    p = Prop()
+    # A room cooler of the 1930s, made to stand in a parlour like a radio: a walnut cabinet on short legs,
+    # a chrome grille across its top, louvres in the front and a dial.
+    for x in (-0.36, 0.36):
+        for z in (-0.2, 0.2):
+            p.box(x - 0.025, x + 0.025, 0.0, 0.08, z - 0.025, z + 0.025, "timber_dark", 0)
+    p.box(-0.4, 0.4, 0.08, 0.78, -0.24, 0.24, "timber_dark", 1, top=2)
+    p.box(-0.42, 0.42, 0.78, 0.82, -0.26, 0.26, "timber_dark", 2, top=3)
+    p.box(-0.34, 0.34, 0.5, 0.74, -0.245, -0.24, "iron", 0)
+    for k in range(9):
+        x = -0.32 + k * 0.08
+        p.box(x - 0.008, x + 0.008, 0.5, 0.74, -0.255, -0.245, "ore_silver", 3)
+    for k in range(5):
+        y = 0.16 + k * 0.06
+        p.box(-0.3, 0.3, y, y + 0.025, -0.25, -0.24, "timber_dark", 2)
+    p.cyl_z(-0.26, -0.24, 0.3, 0.44, 0.03, "ore_silver", 3, seg=8)
+    return p
+
+
+def aircooler_frost(rng: random.Random) -> Prop:
+    p = Prop()
+    # A cold pillar of the coming age: a white column wrapped in clear fins that frost over, a lit ring at
+    # its foot and crown, drawing heat from the room in silence.
+    p.cyl_y(0.0, 0.0, 0.3, 0.0, 0.06, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.27, 0.06, 0.08, "blueprint", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.12, 0.08, 0.96, "plaster", 4, seg=10)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        x, z = 0.17 * math.cos(a), 0.17 * math.sin(a)
+        ca, sa = math.cos(a), math.sin(a)
+        # a fin is a thin slab standing radially
+        pts = [(0.1, 0.14), (0.24, 0.18), (0.24, 0.86), (0.1, 0.9)]
+        lo = [p.v(r * ca - 0.008 * sa, y, r * sa + 0.008 * ca) for r, y in pts]
+        hi = [p.v(r * ca + 0.008 * sa, y, r * sa - 0.008 * ca) for r, y in pts]
+        p.face(lo, "ore_silver", 4)
+        p.face(list(reversed(hi)), "ore_silver", 4)
+        for i in range(4):
+            j = (i + 1) % 4
+            p.face([lo[i], lo[j], hi[j], hi[i]], "ore_silver", 3)
+    p.cyl_y(0.0, 0.0, 0.2, 0.96, 1.0, "blueprint", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.18, 1.0, 1.04, "plaster", 4, seg=12)
+    return p
+
+
+def battery_jars(rng: random.Random) -> Prop:
+    p = Prop()
+    # An accumulator room of the electric age: lead-acid cells in glass jars on a two-tier timber rack, the
+    # plates standing in them, copper bus bars joining the terminals and a fuse board on a post at the end.
+    for x in (-0.4, 0.4):
+        for z in (-0.22, 0.22):
+            p.box(x - 0.025, x + 0.025, 0.0, 0.41, z - 0.025, z + 0.025, "timber_dark", 1)
+    for y in (0.08, 0.38):
+        p.box(-0.42, 0.42, y, y + 0.03, -0.24, 0.24, "plank", 2, top=3)
+        for i in range(3):
+            for j in range(2):
+                x, z = -0.26 + i * 0.26, -0.1 + j * 0.2
+                p.box(x - 0.08, x + 0.08, y + 0.03, y + 0.25, z - 0.075, z + 0.075, "glass", 2, top=1)
+                for k in range(3):
+                    xx = x - 0.04 + k * 0.04
+                    p.box(xx - 0.008, xx + 0.008, y + 0.05, y + 0.22, z - 0.06, z + 0.06, "iron", 0)
+                for xx in (x - 0.04, x + 0.04):
+                    p.box(xx - 0.012, xx + 0.012, y + 0.25, y + 0.29, z - 0.012, z + 0.012, "iron", 1)
+            p.box(-0.32, 0.32, y + 0.27, y + 0.29, -0.11, -0.09, "copper", 3)
+            p.box(-0.32, 0.32, y + 0.27, y + 0.29, 0.09, 0.11, "copper", 3)
+    # the fuse board on a post at the end of the rack
+    p.box(0.39, 0.43, 0.41, 0.82, -0.02, 0.02, "timber_dark", 1)
+    p.box(0.36, 0.44, 0.6, 0.8, -0.12, -0.02, "limestone", 3)
+    p.box(0.355, 0.36, 0.66, 0.74, -0.09, -0.05, "iron", 0)
+    return p
+
+
+def battery_capsule(rng: random.Random) -> Prop:
+    p = Prop()
+    # A storage cell of the coming age: a white capsule lying in a low cradle, a charge band lit along its
+    # side, and the feed running into the floor.
+    p.box(-0.4, 0.4, 0.0, 0.05, -0.3, 0.3, "plaster", 3, top=4)
+    for x in (-0.24, 0.24):
+        p.box(x - 0.05, x + 0.05, 0.05, 0.22, -0.26, 0.26, "plaster", 3)
+    p.cyl_x(-0.34, 0.34, 0.38, 0.0, 0.22, "plaster", 4, seg=12)
+    for x in (-0.34, 0.34):
+        _frustum(p, (x, 0.38, 0.0), (x + (0.1 if x > 0 else -0.1), 0.38, 0.0), 0.22, 0.12, "plaster", 4, seg=12,
+                 cap0=False)
+    p.box(-0.3, 0.3, 0.37, 0.4, -0.225, -0.215, "blueprint", 4)
+    p.box(-0.3, 0.3 * rng.uniform(0.2, 1.0), 0.372, 0.398, -0.226, -0.22, "ore_gold", 4)
+    p.cyl_y(0.0, 0.18, 0.04, 0.05, 0.18, "iron", 0, seg=6)
+    return p
+
+
+def windturbine_helical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A helical vertical-axis turbine of the coming age: three twisted white blades round a slim mast,
+    # turning to wind from any quarter, a lit ring at the hub, on a small base.
+    p.cyl_y(0.0, 0.0, 0.3, 0.0, 0.08, "plaster", 3, seg=10, top=4)
+    p.cyl_y(0.0, 0.0, 0.06, 0.08, 2.7, "plaster", 4, seg=8)
+    p.cyl_y(0.0, 0.0, 0.1, 1.0, 1.06, "blueprint", 4, seg=10)
+    y0, y1, r, steps = 1.1, 2.6, 0.34, 8
+    for b in range(3):
+        prev = None
+        for s in range(steps + 1):
+            t = s / steps
+            a = b * 2 * math.pi / 3 + t * 2 * math.pi / 3
+            rr = r
+            pt = (rr * math.cos(a), y0 + (y1 - y0) * t, rr * math.sin(a))
+            if prev:
+                _rod(p, prev, pt, 0.03, "plaster", 4)
+            prev = pt
+        for y, t in ((y0, 0.0), (y1, 1.0)):
+            a = b * 2 * math.pi / 3 + t * 2 * math.pi / 3
+            _rod(p, (0.0, y, 0.0), (r * math.cos(a), y, r * math.sin(a)), 0.015, "plaster", 3)
+    return p
+
+
+def _dome(p, cx, cz, r, y0, h, swatch, shade, rings=4, seg=12):
+    """A half-ellipsoid dome resting at height y0."""
+    prev = None
+    for k in range(rings + 1):
+        phi = math.pi / 2 * k / rings
+        rr, y = r * math.cos(phi), y0 + h * math.sin(phi)
+        if prev is not None:
+            pr, py = prev
+            if k == rings:
+                p.cyl_y(cx, cz, pr, py, y, swatch, min(4, shade + 1), seg=seg, r1=0.001)
+            else:
+                p.cyl_y(cx, cz, pr, py, y, swatch, shade, seg=seg, r1=rr)
+        prev = (rr, y)
+
+
+def turret_dome(rng: random.Random) -> Prop:
+    p = Prop()
+    # A sentry dome of the coming age: a squat white dome on a lit ring that turns to its target, a dark
+    # sensor band and a short muzzle at its face.
+    p.cyl_y(0.0, 0.0, 0.34, 0.0, 0.06, "plaster", 3, seg=12, top=4)
+    p.cyl_y(0.0, 0.0, 0.3, 0.06, 0.08, "blueprint", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.27, 0.08, 0.28, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.275, 0.3, 0.34, "iron", 0, seg=12)
+    p.cyl_y(0.0, 0.0, 0.27, 0.28, 0.3, "plaster", 4, seg=12)
+    _dome(p, 0.0, 0.0, 0.27, 0.34, 0.2, "plaster", 4)
+    p.box(-0.08, 0.08, 0.305, 0.335, -0.283, -0.27, "blueprint", 4)
+    _frustum(p, (0.0, 0.2, -0.25), (0.0, 0.2, -0.42), 0.045, 0.035, "iron", 0, seg=8)
+    _frustum(p, (0.0, 0.2, -0.42), (0.0, 0.2, -0.425), 0.02, 0.02, "blueprint", 4, seg=8, cap0=False)
+    return p
+
+
+# TrapIED: gunpowder mines from the Middle Ages on; the shipped buried charge is today's.
+
+
+def ied_fougasse(rng: random.Random) -> Prop:
+    p = Prop()
+    # A stone fougasse of the gunpowder age: a keg of powder buried at the back of a sloped pit, a heap of
+    # field stones packed over its mouth to be thrown forward, and a slow match laid back to the defenders.
+    p.mound(0.44, 0.14, 0.42, "soil", 2, rings=3, seg=9)
+    p.cyl_y(0.0, 0.14, 0.13, 0.0, 0.2, "timber_dark", 1, seg=8, top=2)
+    for y in (0.05, 0.17):
+        p.cyl_y(0.0, 0.14, 0.135, y, y + 0.02, "iron", 0, seg=8)
+    for _ in range(9):
+        cx, cz = rng.uniform(-0.25, 0.25), rng.uniform(-0.3, 0.0)
+        s = rng.uniform(0.08, 0.13)
+        p.rock(rng, cx, 0.06 + 0.06 * (1 - abs(cx) / 0.3), cz, s, s * 0.7, s, rng.choice(["granite", "limestone"]), 2)
+    pts = [(0.0, 0.2, 0.14), (0.08, 0.12, 0.28), (0.2, 0.04, 0.36), (0.36, 0.02, 0.42)]
+    for a, b in zip(pts, pts[1:]):
+        _rod(p, a, b, 0.008, "hide", 1)
+    return p
+
+
+def ied_shell(rng: random.Random) -> Prop:
+    p = Prop()
+    # An improvised mine of the shell age: an artillery round buried nose up in fresh earth, only its brass
+    # fuse and the top of the steel casing showing, clods thrown round it.
+    p.mound(0.4, 0.07, 0.4, "soil", 2, rings=3, seg=9)
+    p.cyl_y(0.0, 0.0, 0.07, 0.04, 0.16, "ore_steel", 1, seg=10)
+    _frustum(p, (0.0, 0.16, 0.0), (0.0, 0.26, 0.0), 0.07, 0.03, "ore_steel", 1, seg=10, cap0=False)
+    _frustum(p, (0.0, 0.26, 0.0), (0.0, 0.32, 0.0), 0.03, 0.012, "copper", 3, seg=8, cap0=False)
+    p.cyl_y(0.0, 0.0, 0.073, 0.12, 0.14, "copper", 2, seg=10)
+    for _ in range(6):
+        a, d = rng.uniform(0, 2 * math.pi), rng.uniform(0.14, 0.34)
+        s = rng.uniform(0.05, 0.08)
+        p.rock(rng, d * math.cos(a), 0.02, d * math.sin(a), s, s * 0.6, s, "soil", 3)
+    return p
+
+
+def ied_smart(rng: random.Random) -> Prop:
+    p = Prop()
+    # A smart mine of the coming age: a low dark dome set into the ground, a lit ring round its rim and a
+    # sensor eye on top.
+    p.cyl_y(0.0, 0.0, 0.3, 0.0, 0.02, "soil", 1, seg=12, top=2)
+    p.cyl_y(0.0, 0.0, 0.22, 0.02, 0.05, "iron", 0, seg=12)
+    p.cyl_y(0.0, 0.0, 0.225, 0.05, 0.06, "blueprint", 4, seg=12)
+    _dome(p, 0.0, 0.0, 0.2, 0.06, 0.09, "iron", 1, rings=3)
+    p.cyl_y(0.0, 0.0, 0.03, 0.15, 0.17, "blueprint", 4, seg=8)
+    return p
+
+
+def ied_naphtha(rng: random.Random) -> Prop:
+    p = Prop()
+    # A fire trap of the gunpowder age: clay pots of naphtha sunk in a shallow pit, their necks stopped with
+    # oily rags, straw strewn over them and a match cord leading off.
+    p.cyl_y(0.0, 0.0, 0.42, 0.0, 0.03, "soil", 1, seg=10, top=2)
+    p.cyl_y(0.0, 0.0, 0.3, 0.03, 0.04, "soil", 0, seg=10)
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + _jitter(rng, 0.2)
+        d = 0.16 if k else 0.0
+        cx, cz = d * math.cos(a), d * math.sin(a)
+        if k == 0:
+            cx, cz = 0.0, 0.0
+        p.cyl_y(cx, cz, 0.06, 0.03, 0.12, "sandstone", 2, seg=8, r1=0.085)
+        p.cyl_y(cx, cz, 0.085, 0.12, 0.18, "sandstone", 2, seg=8, r1=0.04)
+        p.cyl_y(cx, cz, 0.03, 0.18, 0.22, "sandstone", 1, seg=6)
+        p.cyl_y(cx, cz, 0.035, 0.22, 0.25, "cloth", 1, seg=6)
+    for _ in range(10):
+        a = rng.uniform(0, math.pi)
+        cx, cz = rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25)
+        dx, dz = 0.14 * math.cos(a), 0.14 * math.sin(a)
+        _rod(p, (cx - dx, 0.2, cz - dz), (cx + dx, 0.16, cz + dz), 0.006, "thatch", 3)
+    pts = [(0.0, 0.25, 0.0), (0.18, 0.06, 0.2), (0.4, 0.02, 0.38)]
+    for a, b in zip(pts, pts[1:]):
+        _rod(p, a, b, 0.008, "hide", 1)
+    return p
+
+
+def ied_flame_fougasse(rng: random.Random) -> Prop:
+    p = Prop()
+    # A flame fougasse as dug in 1940: a forty-gallon drum of fuel buried on its side in a bank, its end
+    # facing the road, a charge box behind it and the firing wire run back along the ground.
+    p.mound(0.46, 0.34, 0.44, "soil", 2, rings=4, seg=10)
+    _frustum(p, (0.0, 0.17, -0.36), (0.0, 0.17, 0.1), 0.15, 0.15, "iron", 1, seg=10, cap0=False)
+    p.cyl_z(-0.37, -0.36, 0.0, 0.17, 0.155, "iron", 2, seg=10)
+    p.cyl_z(-0.375, -0.37, 0.07, 0.24, 0.02, "iron", 0, seg=6)
+    for z in (-0.25, -0.1):
+        p.cyl_z(z, z + 0.015, 0.0, 0.17, 0.156, "iron", 2, seg=10)
+    p.box(-0.08, 0.08, 0.3, 0.38, 0.12, 0.24, "timber_dark", 1, top=2)
+    pts = [(0.0, 0.34, 0.24), (0.12, 0.18, 0.36), (0.36, 0.02, 0.44)]
+    for a, b in zip(pts, pts[1:]):
+        _rod(p, a, b, 0.006, "iron", 0)
+    return p
+
+
+def ied_incendiary_smart(rng: random.Random) -> Prop:
+    p = Prop()
+    # An incendiary smart mine of the coming age: a low dome like its blast-mine cousin, banded and lit in
+    # amber to say fire.
+    p.cyl_y(0.0, 0.0, 0.3, 0.0, 0.02, "soil", 1, seg=12, top=2)
+    p.cyl_y(0.0, 0.0, 0.22, 0.02, 0.05, "iron", 0, seg=12)
+    p.cyl_y(0.0, 0.0, 0.225, 0.05, 0.06, "ore_gold", 4, seg=12)
+    _dome(p, 0.0, 0.0, 0.2, 0.06, 0.09, "iron", 1, rings=3)
+    p.cyl_y(0.0, 0.0, 0.16, 0.095, 0.1, "ore_gold", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.03, 0.15, 0.17, "ore_gold", 4, seg=8)
+    return p
+
+
 FAMILIES = {
     "Bed_SticksAndStones": bed_stone_age,
     "Bed_Agrarian": bed_farming,
@@ -2563,4 +3163,28 @@ FAMILIES = {
     "StorageHut_Industrial": hut_industrial,
     "StorageHut_Information": hut_modern,
     "StorageHut_Exotic": hut_exotic,
+    "TrapSpike_Classical": trap_lilia,
+    "TrapSpike_Medieval": trap_caltrops,
+    "TrapSpike_Industrial": trap_barbed_wire,
+    "TrapSpike_Information": trap_razor_wire,
+    "TrapSpike_Exotic": trap_spike_plate,
+    "PassiveCooler_Classical": cooler_malqaf,
+    "PassiveCooler_Medieval": cooler_badgir,
+    "PassiveCooler_Industrial": cooler_icebox,
+    "PassiveCooler_Information": cooler_honeycomb,
+    "PassiveCooler_Exotic": cooler_radiative,
+    "Heater_Industrial": heater_bowl_fire,
+    "Heater_Exotic": heater_panel,
+    "Cooler_Industrial": aircooler_console,
+    "Cooler_Exotic": aircooler_frost,
+    "Battery_Industrial": battery_jars,
+    "Battery_Exotic": battery_capsule,
+    "WindTurbine_Exotic": windturbine_helical,
+    "Turret_Mini_Exotic": turret_dome,
+    "TrapIED_Medieval": ied_fougasse,
+    "TrapIED_Industrial": ied_shell,
+    "TrapIED_Exotic": ied_smart,
+    "TrapIEDIncendiary_Medieval": ied_naphtha,
+    "TrapIEDIncendiary_Industrial": ied_flame_fougasse,
+    "TrapIEDIncendiary_Exotic": ied_incendiary_smart,
 }
