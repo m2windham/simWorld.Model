@@ -11,23 +11,45 @@ z in [-0.9, 0.9] with its head at -z, which is Blender +Y, where the shipped Bed
 
 Each look is drawn from how people really slept, buried and studied in that age, not from any game:
 
-- Bed: a straw-and-hide pallet on the floor (Stone Age), a low timber frame with a straw tick and a
-  wool blanket (farming villages to the Bronze Age), the shipped plank bed (Classical to Medieval), an
-  iron bedstead with a sprung mattress (Industrial), an upholstered divan (Information onwards).
-- Grave: an earth mound under a cairn (Stone Age, farming), a standing stele (Bronze, Classical), a
-  plain round-topped headstone (Medieval), a headstone with a stone kerb round the plot (Industrial on).
-- ResearchBench: an elder's log seat by a flat stone with tally sticks and a pot (Stone Age, farming),
-  the shipped lectern (Bronze to Medieval), a laboratory bench with glassware (Industrial), a computer
-  desk (Information onwards).
-- DiningTable: a reed mat round a flat stone with log seats (Stone Age), the shipped trestle table and
-  bench (farming to Medieval), a turned-leg table under a cloth with bentwood chairs (Industrial), a plain
-  table on steel legs with upholstered chairs (Information onwards).
-- TableButcher: a hide pegged out by a cutting stone, with meat drying on a pole rack (Stone Age), the
-  shipped gallows and table (farming to Medieval), a shop counter with a chopping block and a hook rail
-  (Industrial on). TableTailor: a treadle sewing machine and a dressmaker's form (Industrial on).
-  TableStonecutter: a powered saw bench with a circular blade (Industrial on).
-- Apothecary: a Medieval bench with mortar and pestle, a still over a brazier, scales and jars, as the
-  core describes it ("A bench with mortar, still and scales").
+Every age gets a look of its own wherever the thing exists in it, so the town's age reads at a glance
+from its furniture: shape first, then material (stone and hide; timber and wicker; fired clay and bronze;
+dressed stone and terracotta; timber and iron; brick and cast iron; steel, plastic and glass; white
+shells with light strips), then palette and finish.
+
+- Bed: straw-and-hide pallet (Stone Age), lashed pole frame with a straw tick (farming), Egyptian bed on
+  animal legs with a headrest (Bronze), the shipped plank bed (Classical), a curtained four-poster
+  (Medieval), an iron bedstead (Industrial), an upholstered divan (Information), a hooded sleep pod.
+- Grave: earth mound under a cairn (Stone Age), turf mound with a carved post and offerings (farming),
+  a standing stele (Bronze), a kerbed plot with a Roman cippus (Classical), a round-topped headstone
+  (Medieval), a kerbed headstone (Industrial), a lawn plot with a flush plaque (Information), a tree
+  burial with a small lit marker.
+- ResearchBench: elder's seat by a tally stone (Stone Age), a calendar post with tally sticks (farming),
+  clay tablets on a mud-brick bench (Bronze), scrolls and an armillary sphere (Classical), the shipped
+  lectern (Medieval), a laboratory bench (Industrial), a computer desk (Information), a hologram table.
+- DiningTable: a reed mat round a flat stone (Stone Age), a low plank table with log stools (farming),
+  a pedestal table with beer jar (Bronze), a Roman couch and round mensa (Classical), the shipped trestle
+  table (Medieval), a clothed table with bentwood chairs (Industrial), steel legs and upholstered chairs
+  (Information), a glass pedestal table with shell chairs.
+- TableButcher: a hide and a cutting stone with a drying rack (Stone Age), a carcass on a pole tripod
+  (farming), a bench under a reed shade (Bronze), a Roman stall with a tiled roof and steelyard
+  (Classical), the shipped gallows and table (Medieval), a shop counter with a hook rail (Industrial),
+  a steel table and band saw (Information), a cultured-meat tank and hooded bench.
+- TableTailor: a hide laced in a pole frame (Stone Age), a band loom and drop spindle (farming), an
+  Egyptian ground loom (Bronze), a dye vat and drying rack (Classical), the shipped loom (Medieval), a
+  treadle machine (Industrial), an electric machine and clothes rail (Information), a knitting unit.
+- TableStonecutter (from the Bronze Age): wedges and a copper saw with sand (Bronze), a mason's banker
+  with a column drum (Classical), the shipped bench (Medieval), a powered saw bench (Industrial), a
+  bridge saw over a water table (Information), a robotic mill.
+- Smithy: a clay bowl furnace with bag bellows (Stone Age), a daub hearth behind a wattle screen
+  (farming), a mud-brick furnace with ingot moulds (Bronze), a stone hearth with board bellows
+  (Classical), the shipped forge (Medieval), a brick forge with a hood and crank blower (Industrial),
+  a welding bench and gas forge (Information), a lit fabrication cell.
+- FueledStove: a stone ring hearth (Stone Age), a daub dome oven (farming), a tannur and cauldron
+  (Bronze), a Pompeii masonry cooking bench (Classical), a raised hearth with crane (Medieval), the
+  shipped iron range (Industrial), an enamel gas cooker (Information), an induction island.
+- Apothecary (from the Middle Ages): the shipped bench with mortar, still and scales (Medieval), a
+  chemist's counter with carboys (Industrial), a pharmacy counter under a green cross (Information),
+  a dispensing cabinet.
 """
 
 from __future__ import annotations
@@ -1228,6 +1250,322 @@ def dining_exotic(rng: random.Random) -> Prop:
     return p
 
 
+def butcher_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A farmstead's slaughter place: a carcass hung from a tripod of poles, a log chopping block with a
+    # stone-headed axe in it, and a wooden trough under the carcass.
+    for a in (0.6, 2.7, 4.8):
+        p.prism_x(-0.02, 0.02, [(0.12 + 0.3 * math.sin(a) - 0.02, 0.0), (0.12 + 0.3 * math.sin(a) + 0.02, 0.0), (0.14, 1.12), (0.1, 1.12)], "bark", [1])
+        p.box(0.3 * math.cos(a) - 0.025, 0.3 * math.cos(a) + 0.025, 0.0, 0.04, 0.12 + 0.3 * math.sin(a) - 0.025, 0.12 + 0.3 * math.sin(a) + 0.025, "bark", 1)
+    for a in (0.6, 2.7, 4.8):
+        x, z = 0.3 * math.cos(a), 0.12 + 0.3 * math.sin(a)
+        p.prism_z(z - 0.02, z + 0.02, [(x - 0.02, 0.0), (x + 0.02, 0.0), (0.02, 1.12), (-0.02, 1.12)], "bark", [1])
+    p.box(-0.006, 0.006, 0.82, 1.1, 0.114, 0.126, "hide", 1)
+    p.cyl_y(0.0, 0.12, 0.08, 0.36, 0.82, "berry", 2, seg=6, r1=0.11)
+    p.cyl_y(0.0, 0.12, 0.05, 0.3, 0.36, "plaster", 3, seg=5)
+    p.box(-0.18, 0.18, 0.0, 0.1, 0.02, 0.22, "wood_pale", 2, top=1)
+    p.cyl_y(-0.28, -0.28, 0.13, 0.0, 0.34, "bark", 1, seg=7, top=3)
+    p.box(-0.3, -0.26, 0.34, 0.6, -0.3, -0.26, "wood_pale", 2)
+    p.rock(rng, -0.28, 0.52, -0.3, 0.12, 0.08, 0.05, "granite", 2)
+    return p
+
+
+def butcher_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Bronze Age butcher's yard: a mud-brick bench with a stone slab and a bronze knife, joints hung from a
+    # beam on two forked posts, and fired-clay jars of salt for curing.
+    p.box(-0.44, 0.1, 0.0, 0.5, -0.3, 0.02, "sandstone", 2, top=3)
+    p.box(-0.42, 0.08, 0.5, 0.54, -0.28, 0.0, "granite", 2, top=3)
+    p.box(-0.3, -0.1, 0.54, 0.58, -0.22, -0.06, "berry", 2, top=3)
+    p.box(-0.04, 0.06, 0.54, 0.55, -0.2, -0.12, "copper", 3)
+    for x in (-0.44, 0.44):
+        for z in (-0.4, 0.4):
+            p.cyl_y(x, z, 0.022, 0.0, 1.12, "wood_pale", 2, seg=5)
+    p.box(-0.48, 0.48, 1.12, 1.15, -0.44, 0.44, "wattle", 3, top=3)
+    for i in range(3):
+        x = -0.24 + i * 0.24
+        p.box(x - 0.005, x + 0.005, 0.86, 1.12, 0.335, 0.345, "hide", 1)
+        p.cyl_y(x, 0.34, 0.05, 0.6, 0.86, "berry", 2, seg=6, r1=0.07)
+    for x, z in ((0.3, -0.2), (0.22, 0.02)):
+        p.cyl_y(x, z, 0.08, 0.0, 0.26, "roof_tile", 2, seg=7, r1=0.06)
+        p.cyl_y(x, z, 0.06, 0.26, 0.28, "plaster", 4, seg=7)
+    return p
+
+
+def butcher_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman butcher's stall: a marble-topped counter with a cleaver and joints, a hook rail with cuts
+    # hanging, and the steelyard balance the Romans weighed meat on.
+    p.box(-0.44, 0.44, 0.0, 0.66, -0.34, -0.04, "plaster", 2, front=2)
+    p.box(-0.46, 0.46, 0.66, 0.71, -0.36, -0.02, "limestone", 3, top=4)
+    p.box(-0.3, -0.06, 0.71, 0.75, -0.26, -0.12, "berry", 2, top=3)
+    p.box(0.0, 0.12, 0.71, 0.72, -0.24, -0.14, "iron", 1)
+    p.box(0.1, 0.16, 0.71, 0.73, -0.2, -0.18, "timber_dark", 1)
+    for x in (-0.42, 0.42):
+        p.box(x - 0.025, x + 0.025, 0.0, 1.2, 0.36, 0.42, "timber_dark", 2)
+    p.box(-0.44, 0.44, 1.14, 1.2, 0.36, 0.42, "timber_dark", 2)
+    for i in range(4):
+        x = -0.3 + i * 0.2
+        p.box(x - 0.005, x + 0.005, 0.96, 1.14, 0.385, 0.395, "iron", 1)
+        p.cyl_y(x, 0.39, 0.06, 0.66, 0.96, "berry", 2, seg=6, r1=0.035)
+    p.box(0.26, 0.27, 0.96, 1.14, 0.06, 0.07, "iron", 1)
+    p.box(0.06, 0.4, 0.95, 0.965, 0.055, 0.075, "copper", 3)
+    p.cyl_y(0.1, 0.065, 0.06, 0.82, 0.84, "copper", 3, seg=7)
+    p.box(0.095, 0.105, 0.84, 0.95, 0.06, 0.07, "copper", 2)
+    p.cyl_y(0.36, 0.065, 0.03, 0.88, 0.95, "copper", 2, seg=5)
+    p.box(0.25, 0.28, 1.14, 1.2, 0.04, 0.42, "timber_dark", 2)
+    p.prism_x(-0.5, 0.5, [(0.48, 1.2), (0.48, 1.26), (-0.16, 1.08), (-0.16, 1.02)], "roof_tile", [2])
+    p.box(-0.44, 0.44, 0.08, 0.16, -0.345, -0.34, "berry", 2)
+    return p
+
+
+def butcher_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A modern cutting room: a stainless steel table with a plastic chopping board, a band saw on its stand,
+    # and white tubs for the cuts.
+    p.box(-0.46, 0.08, 0.84, 0.88, -0.3, 0.1, "ore_silver", 3, top=4)
+    for x in (-0.43, 0.05):
+        for z in (-0.27, 0.07):
+            p.box(x - 0.015, x + 0.015, 0.0, 0.84, z - 0.015, z + 0.015, "ore_silver", 2)
+    p.box(-0.44, 0.06, 0.22, 0.24, -0.28, 0.08, "ore_silver", 2)
+    p.box(-0.36, -0.08, 0.88, 0.9, -0.24, 0.0, "plaster", 4)
+    p.box(-0.3, -0.16, 0.9, 0.94, -0.18, -0.06, "berry", 2, top=3)
+    p.box(0.18, 0.44, 0.0, 0.8, 0.1, 0.42, "plaster", 4)
+    p.box(0.16, 0.46, 0.8, 0.84, 0.08, 0.44, "ore_silver", 3)
+    p.box(0.2, 0.42, 0.84, 1.5, 0.3, 0.42, "plaster", 4)
+    p.box(0.2, 0.42, 1.38, 1.5, 0.08, 0.3, "plaster", 4)
+    p.box(0.29, 0.33, 0.84, 1.38, 0.18, 0.2, "ore_silver", 3)
+    for x, z in ((-0.3, 0.3), (-0.08, 0.32)):
+        p.box(x - 0.1, x + 0.1, 0.0, 0.2, z - 0.1, z + 0.1, "plaster", 4, top=3)
+    return p
+
+
+def butcher_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A meat station of the coming age: cultured meat taken from a lit growth tank, cut under a glass hood on
+    # a white bench, and packed in trays.
+    p.box(-0.46, 0.46, 0.0, 0.8, -0.32, 0.06, "plaster", 4)
+    p.box(-0.46, 0.46, 0.04, 0.06, -0.33, -0.32, "blueprint", 4)
+    p.box(-0.46, 0.46, 0.8, 0.84, -0.34, 0.08, "ore_silver", 3, top=4)
+    p.box(-0.36, 0.0, 0.84, 1.14, -0.26, 0.02, "glass", 4, top=4)
+    p.box(-0.26, -0.1, 0.84, 0.9, -0.18, -0.06, "berry", 3)
+    for i in range(3):
+        x = 0.1 + i * 0.11
+        p.box(x - 0.045, x + 0.045, 0.84, 0.87, -0.24, -0.1, "plaster", 4, top=3)
+        p.box(x - 0.035, x + 0.035, 0.87, 0.875, -0.22, -0.12, "berry", 3)
+    p.cyl_y(0.28, 0.3, 0.13, 0.0, 0.08, "ore_silver", 2, seg=10)
+    p.cyl_y(0.28, 0.3, 0.12, 0.08, 1.2, "glass", 4, seg=10)
+    p.cyl_y(0.28, 0.3, 0.07, 0.3, 0.9, "berry", 3, seg=8)
+    p.cyl_y(0.28, 0.3, 0.13, 1.2, 1.3, "ore_silver", 3, seg=10)
+    return p
+
+
+def tailor_stone_age(rng: random.Random) -> Prop:
+    p = Prop()
+    # Stone Age clothing work: a hide laced into a pole frame for scraping, a scraping stone and a bone awl
+    # with sinew, and a fur cloak drying over a rock.
+    for x in (-0.36, 0.36):
+        p.cyl_y(x, 0.32, 0.025, 0.0, 1.0, "bark", 1, seg=5)
+    for y in (0.14, 0.94):
+        p.cyl_x(-0.38, 0.38, y, 0.32, 0.022, "bark", 1, seg=5)
+    p.box(-0.28, 0.28, 0.2, 0.88, 0.31, 0.33, "hide", 3)
+    for k in range(5):
+        y = 0.24 + k * 0.15
+        p.box(-0.34, -0.28, y, y + 0.01, 0.315, 0.325, "plaster", 3)
+        p.box(0.28, 0.34, y, y + 0.01, 0.315, 0.325, "plaster", 3)
+    p.rock(rng, -0.2, 0.0, -0.18, 0.34, 0.2, 0.26, "granite", 2)
+    p.box(-0.34, -0.04, 0.14, 0.22, -0.3, -0.06, "hide", 2, top=1)
+    p.rock(rng, 0.2, 0.0, -0.22, 0.12, 0.05, 0.08, "ore_rock", 2)
+    p.box(0.3, 0.32, 0.0, 0.015, -0.3, -0.14, "plaster", 4)
+    p.cyl_y(0.34, -0.06, 0.04, 0.0, 0.03, "leaf_dry", 2, seg=5)
+    return p
+
+
+def tailor_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # A farming household's spinning and weaving: a band loom tied between a post and a peg, a distaff of
+    # flax and a drop spindle, and a basket of fleece by a log stool.
+    p.box(-0.42, -0.34, 0.0, 0.8, 0.32, 0.4, "bark", 1, top=2)
+    p.box(0.32, 0.38, 0.0, 0.2, -0.06, 0.0, "wood_pale", 2)
+    p.prism_x(-0.43, -0.33, [(0.34, 0.6), (0.36, 0.6), (-0.04, 0.17), (-0.06, 0.17)], rng.choice(["tunic", "cloth", "berry"]), [3])
+    p.box(-0.46, -0.3, 0.15, 0.19, -0.08, -0.04, "wood_pale", 2)
+    p.cyl_y(-0.2, -0.22, 0.1, 0.0, 0.22, "bark", 1, seg=6, top=3)
+    p.cyl_y(0.06, -0.24, 0.015, 0.0, 0.7, "wood_pale", 2, seg=4)
+    p.cyl_y(0.06, -0.24, 0.06, 0.52, 0.68, "leaf_dry", 3, seg=6, r1=0.03)
+    p.cyl_y(0.18, -0.3, 0.008, 0.1, 0.4, "wood_pale", 3, seg=4)
+    p.cyl_y(0.18, -0.3, 0.035, 0.1, 0.13, "daub", 2, seg=6)
+    p.cyl_y(0.3, 0.14, 0.12, 0.0, 0.18, "wattle", 2, seg=8, r1=0.14)
+    p.cyl_y(0.3, 0.14, 0.12, 0.17, 0.22, "plaster", 4, seg=8, r1=0.08)
+    return p
+
+
+def tailor_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # An Egyptian ground loom: the warp stretched between two beams pegged to the floor, white linen half
+    # woven, a spinning bowl with its thread, and folded linen on a stool.
+    for z in (-0.38, 0.38):
+        p.cyl_x(-0.32, 0.32, 0.05, z, 0.03, "timber_dark", 2, seg=5)
+        for x in (-0.36, 0.36):
+            p.box(x - 0.02, x + 0.02, 0.0, 0.12, z - 0.02, z + 0.02, "plank", 2)
+    p.box(-0.28, 0.28, 0.07, 0.075, -0.36, 0.36, "wood_pale", 3)
+    p.box(-0.28, 0.28, 0.075, 0.085, -0.36, 0.0, "plaster", 4)
+    p.cyl_x(-0.3, 0.3, 0.1, 0.02, 0.015, "plank", 2, seg=4)
+    p.cyl_x(-0.3, 0.3, 0.1, 0.12, 0.012, "plank", 2, seg=4)
+    p.cyl_y(0.4, -0.14, 0.06, 0.0, 0.06, "roof_tile", 2, seg=7, r1=0.08)
+    p.cyl_y(0.4, -0.14, 0.006, 0.06, 0.5, "plaster", 4, seg=3)
+    p.box(0.3, 0.46, 0.0, 0.22, 0.14, 0.3, "plank", 2, top=3)
+    p.box(0.31, 0.45, 0.22, 0.28, 0.16, 0.28, "plaster", 4)
+    return p
+
+
+def tailor_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Classical dyer and cloth seller: a stone dye vat, a pole rack with dyed lengths of wool drying, a
+    # table with a folded tunic and iron shears, and a basket of raw wool.
+    p.cyl_y(-0.24, -0.18, 0.18, 0.0, 0.4, "limestone", 2, seg=8, top=3)
+    p.cyl_y(-0.24, -0.18, 0.15, 0.39, 0.4, "cloth", 1, seg=8)
+    for x in (-0.42, 0.42):
+        p.box(x - 0.02, x + 0.02, 0.0, 1.1, 0.38, 0.42, "timber_dark", 2)
+    p.box(-0.44, 0.44, 1.06, 1.1, 0.38, 0.42, "timber_dark", 2)
+    for i, c in enumerate(("cloth", "ore_gold", "tunic")):
+        x = -0.26 + i * 0.26
+        p.box(x - 0.1, x + 0.1, 0.42, 1.06, 0.395, 0.405, c, 3)
+    p.box(0.06, 0.44, 0.5, 0.54, -0.36, -0.08, "plank", 2, top=3)
+    for x in (0.1, 0.4):
+        p.box(x - 0.02, x + 0.02, 0.0, 0.5, -0.32, -0.12, "plank", 1)
+    p.box(0.12, 0.3, 0.54, 0.58, -0.3, -0.14, "plaster", 4)
+    p.box(0.32, 0.36, 0.54, 0.55, -0.3, -0.16, "iron", 1)
+    p.cyl_y(-0.32, 0.18, 0.1, 0.0, 0.16, "wattle", 2, seg=7, r1=0.12)
+    p.cyl_y(-0.32, 0.18, 0.11, 0.15, 0.2, "plaster", 4, seg=7, r1=0.07)
+    return p
+
+
+def tailor_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A modern workroom: an electric sewing machine and an overlocker on a white desk, a pressing table with
+    # a steam iron, and a rail of finished clothes on hangers.
+    p.box(-0.46, 0.1, 0.72, 0.75, -0.28, 0.06, "plaster", 4)
+    for x in (-0.44, 0.08):
+        p.box(x - 0.02, x + 0.02, 0.0, 0.72, -0.26, 0.04, "ore_silver", 2)
+    p.box(-0.36, -0.08, 0.75, 0.8, -0.16, -0.04, "plaster", 4)
+    p.box(-0.14, -0.08, 0.8, 0.96, -0.14, -0.06, "plaster", 4)
+    p.box(-0.36, -0.08, 0.94, 1.0, -0.14, -0.06, "plaster", 4)
+    p.box(-0.36, -0.32, 0.8, 0.94, -0.14, -0.06, "tunic", 2)
+    p.box(-0.02, 0.08, 0.75, 0.88, -0.16, -0.04, "ore_steel", 2)
+    p.box(-0.4, -0.12, 0.75, 0.76, -0.26, -0.18, rng.choice(["berry", "leaf", "tunic"]), 3)
+    for x in (-0.42, 0.42):
+        p.box(x - 0.015, x + 0.015, 0.0, 1.3, 0.38, 0.42, "ore_silver", 2)
+    p.box(-0.44, 0.44, 1.28, 1.3, 0.38, 0.42, "ore_silver", 3)
+    for i in range(6):
+        x = -0.32 + i * 0.13
+        p.box(x - 0.055, x + 0.055, 0.6, 1.24, 0.36, 0.44, rng.choice(["berry", "tunic", "plaster", "leaf", "ore_gold", "iron"]), 3)
+    p.box(0.2, 0.46, 0.8, 0.84, -0.44, -0.24, "ore_steel", 3, top=4)
+    p.box(0.3, 0.34, 0.0, 0.8, -0.36, -0.32, "ore_silver", 2)
+    p.box(0.32, 0.42, 0.84, 0.9, -0.38, -0.32, "plaster", 4)
+    return p
+
+
+def tailor_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A garment maker of the coming age: a white knitting unit fed from a rack of coloured spools, turning
+    # out a finished garment behind glass, with a body scanner frame to measure the wearer.
+    p.box(-0.46, 0.14, 0.0, 0.9, -0.2, 0.3, "plaster", 4)
+    p.box(-0.46, 0.14, 0.04, 0.06, -0.21, -0.2, "blueprint", 4)
+    p.box(-0.38, 0.06, 0.4, 0.8, -0.21, -0.2, "glass", 4)
+    p.box(-0.26, -0.06, 0.46, 0.72, -0.2, -0.12, rng.choice(["berry", "tunic", "leaf"]), 3)
+    p.box(-0.46, 0.14, 0.9, 0.94, -0.2, 0.3, "ore_silver", 3, top=4)
+    for i, c in enumerate(("berry", "tunic", "leaf", "ore_gold", "plaster")):
+        x = -0.4 + i * 0.12
+        p.cyl_y(x, 0.2, 0.04, 0.94, 1.06, c, 3, seg=6)
+    for x in (0.24, 0.44):
+        p.box(x - 0.02, x + 0.02, 0.0, 1.3, -0.05, 0.05, "ore_silver", 3)
+    p.box(0.22, 0.46, 1.26, 1.3, -0.05, 0.05, "ore_silver", 3)
+    p.box(0.26, 0.42, 0.0, 0.02, -0.12, 0.12, "blueprint", 4)
+    p.box(0.255, 0.265, 0.2, 1.2, -0.01, 0.01, "blueprint", 4)
+    return p
+
+
+def stonecutter_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Bronze Age stoneworker's yard: a limestone block being split with wooden wedges along a row of slots,
+    # a copper saw with its trough of sand, dolerite pounding stones, and a water jar to swell the wedges.
+    p.box(-0.42, 0.12, 0.0, 0.4, -0.06, 0.38, "limestone", 2, top=3)
+    for i in range(4):
+        z = 0.0 + i * 0.11
+        p.box(-0.18, -0.1, 0.4, 0.46, z - 0.02, z + 0.02, "wood_pale", 2)
+    p.box(-0.42, 0.12, 0.395, 0.4, 0.15, 0.17, "stone_wall", 1)
+    p.box(0.16, 0.44, 0.0, 0.08, -0.36, -0.14, "plank", 1, top=1)
+    p.box(0.18, 0.42, 0.075, 0.085, -0.34, -0.16, "sandstone", 3)
+    p.box(0.14, 0.46, 0.09, 0.1, -0.26, -0.24, "copper", 3)
+    p.box(0.42, 0.46, 0.09, 0.2, -0.26, -0.24, "wood_pale", 2)
+    for i in range(3):
+        p.rock(rng, -0.3 + i * 0.13, 0.0, -0.32 + _jitter(rng, 0.04), 0.1, 0.09, 0.1, "iron", 1)
+    p.cyl_y(0.32, 0.22, 0.08, 0.0, 0.3, "roof_tile", 2, seg=7, r1=0.05)
+    return p
+
+
+def stonecutter_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Greek or Roman mason's banker: a column drum on a stone bench with its fluting half cut, a capital
+    # roughed out on the ground beside it, iron chisels and a mallet, and a rule.
+    p.box(-0.44, 0.1, 0.0, 0.32, -0.2, 0.3, "limestone", 2, top=3)
+    seg = 12
+    p.cyl_y(-0.17, 0.05, 0.2, 0.32, 0.66, "limestone", 3, seg=seg, top=4)
+    for i in range(0, seg, 2):
+        a = 2 * math.pi * (i + 0.5) / seg
+        x, z = -0.17 + 0.2 * math.cos(a), 0.05 + 0.2 * math.sin(a)
+        p.box(x - 0.012, x + 0.012, 0.34, 0.64, z - 0.012, z + 0.012, "stone_wall", 2)
+    p.box(0.16, 0.44, 0.0, 0.12, 0.04, 0.32, "limestone", 3, top=4)
+    p.cyl_y(0.3, 0.18, 0.12, 0.12, 0.2, "limestone", 3, seg=10, r1=0.16)
+    for x in (0.18, 0.42):
+        p.cyl_z(0.06, 0.3, x, 0.18, 0.04, "limestone", 3, seg=6)
+    p.box(-0.06, 0.1, 0.32, 0.33, -0.16, -0.12, "iron", 1)
+    p.box(0.0, 0.12, 0.32, 0.335, -0.06, -0.04, "iron", 1)
+    p.cyl_x(-0.42, -0.28, 0.36, -0.12, 0.04, "wood_pale", 2, seg=6)
+    p.box(-0.3, -0.26, 0.335, 0.345, -0.13, -0.11, "wood_pale", 2)
+    p.box(0.16, 0.44, 0.0, 0.01, -0.34, -0.3, "wood_pale", 3)
+    return p
+
+
+def stonecutter_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # A modern stone shop: a bridge saw cutting a slab on its water table, a stack of polished slabs on an
+    # A-frame, and a hose to keep the blade wet.
+    p.box(-0.46, 0.2, 0.0, 0.62, -0.3, 0.3, "ore_steel", 2, top=2)
+    p.box(-0.44, 0.18, 0.62, 0.64, -0.28, 0.28, "glass", 3)
+    p.box(-0.4, 0.14, 0.64, 0.68, -0.2, 0.18, "granite", 3, top=4)
+    for x in (-0.44, 0.18):
+        for z in (-0.28, 0.28):
+            p.box(x - 0.025, x + 0.025, 0.62, 1.1, z - 0.025, z + 0.025, "ore_gold", 3)
+        p.box(x - 0.03, x + 0.03, 1.06, 1.12, -0.3, 0.3, "ore_gold", 3)
+    p.box(-0.46, 0.2, 1.06, 1.12, -0.05, 0.05, "ore_gold", 3, top=4)
+    p.box(-0.2, -0.04, 0.82, 1.06, -0.08, 0.08, "ore_gold", 2)
+    p.cyl_z(-0.01, 0.01, -0.12, 0.76, 0.12, "ore_silver", 3, seg=10)
+    p.prism_z(0.22, 0.44, [(0.24, 0.0), (0.46, 0.0), (0.37, 0.9), (0.33, 0.9)], "iron", [1])
+    for i in range(3):
+        x = 0.27 - i * 0.03
+        p.box(x - 0.015, x + 0.015, 0.04, 0.8, 0.0, 0.42, rng.choice(["granite", "limestone", "sandstone"]), 4)
+    return p
+
+
+def stonecutter_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # Stonework of the coming age: a white robotic mill carving a sculpted form out of a block under its
+    # gantry, the offcuts going down a chute, a light strip at its foot.
+    p.box(-0.46, 0.46, 0.0, 0.4, -0.3, 0.3, "plaster", 4)
+    p.box(-0.46, 0.46, 0.04, 0.06, -0.31, -0.3, "blueprint", 4)
+    p.box(-0.42, 0.42, 0.4, 0.42, -0.26, 0.26, "ore_silver", 3)
+    p.box(-0.18, 0.18, 0.42, 0.62, -0.14, 0.14, "limestone", 3, top=4)
+    p.cyl_y(0.0, 0.0, 0.1, 0.62, 0.78, "limestone", 4, seg=8, r1=0.04)
+    for x in (-0.44, 0.44):
+        p.box(x - 0.025, x + 0.025, 0.4, 1.1, -0.04, 0.04, "ore_silver", 3)
+    p.box(-0.46, 0.46, 1.06, 1.12, -0.05, 0.05, "ore_silver", 3)
+    p.box(0.06, 0.16, 0.86, 1.06, -0.06, 0.06, "plaster", 4)
+    p.cyl_y(0.11, 0.0, 0.015, 0.8, 0.86, "blueprint", 4, seg=4)
+    p.prism_x(0.3, 0.44, [(0.3, 0.0), (0.44, 0.0), (0.44, 0.36), (0.3, 0.2)], "ore_silver", [2])
+    return p
+
+
 def blueprint_outline(width: float, depth: float, height: float):
     """The ghost outline every Blueprint_<X> uses: bars along the twelve edges of the footprint box."""
 
@@ -1301,4 +1639,19 @@ FAMILIES = {
     "DiningTable_Bronze": dining_bronze,
     "DiningTable_Classical": dining_classical,
     "DiningTable_Exotic": dining_exotic,
+    "TableButcher_Agrarian": butcher_farming,
+    "TableButcher_Bronze": butcher_bronze,
+    "TableButcher_Classical": butcher_classical,
+    "TableButcher_Information": butcher_modern,
+    "TableButcher_Exotic": butcher_exotic,
+    "TableTailor_SticksAndStones": tailor_stone_age,
+    "TableTailor_Agrarian": tailor_farming,
+    "TableTailor_Bronze": tailor_bronze,
+    "TableTailor_Classical": tailor_classical,
+    "TableTailor_Information": tailor_modern,
+    "TableTailor_Exotic": tailor_exotic,
+    "TableStonecutter_Bronze": stonecutter_bronze,
+    "TableStonecutter_Classical": stonecutter_classical,
+    "TableStonecutter_Information": stonecutter_modern,
+    "TableStonecutter_Exotic": stonecutter_exotic,
 }
