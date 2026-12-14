@@ -1,0 +1,24 @@
+# Era looks and missing buildings, painted per face (swm/prop_build.py, recipes/era_props.py).
+# Delivered to the Host's Assets/Resources/Models like any defName family. A family named
+# <defName>_<EraDefName> is an era look: the Host draws it while the town is in that era or a later
+# one, up to the next look (simWorld.Host Assets/Scripts/EraLooks.cs).
+recipe = "era_props"
+seed = 1213
+
+# Family -> combined (visual + UCX) triangle budget, from the Host's tools/measure_triangles.py
+# (Bed 1500 measured, everything else the 1200 default).
+[families]
+Bed_SticksAndStones = 1500
+Bed_Agrarian = 1500
+Bed_Industrial = 1500
+Bed_Information = 1500
+Grave_SticksAndStones = 1200
+Grave_Bronze = 1200
+Grave_Medieval = 1200
+Grave_Industrial = 1200
+ResearchBench_SticksAndStones = 1200
+ResearchBench_Industrial = 1200
+ResearchBench_Information = 1200
+Apothecary = 1200
+Frame_Apothecary = 1200
+Blueprint_Apothecary = 1200
