@@ -3056,6 +3056,358 @@ def ied_incendiary_smart(rng: random.Random) -> Prop:
     return p
 
 
+
+# ---------------------------------------------------------------- batch 7: smelting and power (1x1, front at -z)
+# SmeltingFurnace (shipped model: the Bronze clay shaft) -> a Roman brick shaft furnace with pot bellows
+# (Classical), a stone wind furnace with a chimney and great bellows (Medieval), a riveted cupola with its wind
+# belt and blower (Industrial), an induction furnace tilting in its yoke beside a control cabinet
+# (Information), a sealed plasma pod (Exotic).
+# Bloomery (shipped: the Classical clay shaft) -> a square stone Stueckofen with lever bellows and a bloom on
+# the block (Medieval), a small riveted blast furnace with its downcomer and a domed hot-blast stove
+# (Industrial), an oxygen converter on its trunnions under a lance and hood (Information), a hydrogen
+# reduction shaft ringed with feed pipes beside its tank (Exotic).
+# ElectricSmelter (shipped: the Industrial pot) -> an arc furnace with three electrodes on a mast and its
+# transformer (Information), a crucible of metal held by a ring of coils (Exotic).
+# WoodFiredGenerator (shipped: the Industrial boiler) -> a containerised chip-fired gen-set (Information), a
+# white turbine pod (Exotic). PowerConduit (shipped: the Industrial wire cross) -> a cable-tray cross with a
+# junction box (Information), lit strips meeting at a hub (Exotic). Every conduit look keeps its arms to the
+# cell edges so neighbouring cells join.
+
+
+def _glow(p, x0, x1, y0, y1, z0, z1):
+    p.box(x0, x1, y0, y1, z0, z1, "ore_gold", 4)
+
+
+def smelt_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Roman shaft furnace: a square brick stack narrowing to its throat, an arched tapping mouth glowing at
+    # the front, clay tuyeres from two pot bellows of hide at the side, and charcoal heaped at the back.
+    p.box(-0.42, 0.42, 0.0, 0.04, -0.42, 0.42, "granite", 2, top=3)
+    p.prism_z(-0.26, 0.26, [(-0.26, 0.04), (0.26, 0.04), (0.18, 0.86), (-0.18, 0.86)], "roof_tile", [2, 1, 2, 1])
+    p.box(-0.2, 0.2, 0.86, 0.92, -0.2, 0.2, "roof_tile", 3, top=2)
+    p.box(-0.12, 0.12, 0.92, 0.93, -0.12, 0.12, "ore_gold", 4)
+    for y in (0.3, 0.58):
+        w = 0.26 - (y - 0.04) / 0.82 * 0.08 + 0.005
+        p.box(-w, w, y, y + 0.015, -0.265, 0.265, "limestone", 2)
+    p.box(-0.1, 0.1, 0.04, 0.26, -0.28, -0.26, "iron", 0)
+    p.prism_z(-0.285, -0.27, [(-0.07, 0.06), (0.07, 0.06), (0.07, 0.2), (0.0, 0.25), (-0.07, 0.2)], "ore_gold", [4] * 5)
+    for z in (-0.1, 0.1):
+        _frustum(p, (0.4, 0.22, z), (0.22, 0.16, z * 0.6), 0.03, 0.025, "roof_tile", 3, seg=6)
+        p.cyl_y(0.42, z, 0.07, 0.04, 0.16, "roof_tile", 3, seg=8)
+        p.cyl_y(0.42, z, 0.072, 0.16, 0.2, "hide", 2, seg=8, top=3)
+        p.box(0.41, 0.43, 0.2, 0.34, z - 0.01, z + 0.01, "wood_pale", 2)
+    for i in range(5):
+        p.rock(rng, -0.3 + _jitter(rng, 0.06), 0.06, 0.34 + _jitter(rng, 0.04), 0.06, 0.04, 0.05, "iron", 0)
+    return p
+
+
+def smelt_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A medieval wind furnace for copper and bell metal: a square block of rubble stone, a grate glowing in
+    # its front, a tall chimney at the back, great leather bellows on a timber frame worked by a lever pole,
+    # and a crucible standing ready on the floor.
+    p.box(-0.36, 0.2, 0.0, 0.5, -0.24, 0.3, "stone_wall", 2, top=3)
+    p.box(-0.38, 0.22, 0.5, 0.56, -0.26, 0.32, "stone_wall", 3)
+    p.box(-0.24, 0.08, 0.56, 1.32, 0.08, 0.3, "stone_wall", 2, top=1)
+    p.box(-0.26, 0.1, 1.32, 1.38, 0.06, 0.32, "stone_wall", 3)
+    p.box(-0.22, 0.06, 0.12, 0.34, -0.255, -0.24, "iron", 0)
+    for k in range(4):
+        x = -0.19 + k * 0.07
+        p.box(x, x + 0.03, 0.14, 0.32, -0.26, -0.255, "ore_gold", 4)
+    p.box(-0.24, 0.0, 0.56, 0.58, -0.2, 0.02, "ore_gold", 4)
+    # bellows frame at +x
+    for z in (-0.2, 0.2):
+        p.box(0.3, 0.34, 0.0, 0.5, z - 0.02, z + 0.02, "timber_dark", 1)
+    p.box(0.28, 0.36, 0.5, 0.54, -0.24, 0.24, "timber_dark", 2)
+    p.prism_z(-0.14, 0.14, [(0.24, 0.24), (0.44, 0.2), (0.44, 0.34), (0.24, 0.28)], "hide", [2, 3, 2, 2])
+    _rod(p, (0.24, 0.26, 0.0), (0.2, 0.28, 0.0), 0.02, "iron", 0)
+    _rod(p, (0.44, 0.34, 0.0), (0.46, 0.68, 0.0), 0.015, "wood_pale", 2)
+    _rod(p, (0.46, 0.68, -0.2), (0.46, 0.68, 0.2), 0.015, "wood_pale", 2)
+    # crucible and tongs in front
+    p.cyl_y(0.24, -0.32, 0.06, 0.0, 0.14, "roof_tile", 2, seg=8, r1=0.075, top=3)
+    p.cyl_y(0.24, -0.32, 0.06, 0.14, 0.145, "ore_gold", 4, seg=8)
+    _rod(p, (0.06, 0.01, -0.42), (0.3, 0.01, -0.44), 0.01, "iron", 0)
+    return p
+
+
+def smelt_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A foundry cupola: a riveted iron shell lined with firebrick, standing on four legs over its sand bed, a
+    # wind belt round its foot fed by a pipe from a fan blower, a charging door half way up, a stack above,
+    # and the tapping spout running iron at the front.
+    p.box(-0.4, 0.4, 0.0, 0.03, -0.4, 0.4, "sandstone", 1, top=2)
+    for x in (-0.16, 0.16):
+        for z in (-0.16, 0.16):
+            p.box(x - 0.025, x + 0.025, 0.03, 0.2, z - 0.025, z + 0.025, "iron", 0)
+    p.cyl_y(0.0, 0.0, 0.2, 0.2, 0.82, "iron", 1, seg=12, top=0)
+    for y in (0.36, 0.56, 0.76):
+        p.cyl_y(0.0, 0.0, 0.207, y, y + 0.015, "iron", 2, seg=12)
+    p.cyl_y(0.0, 0.0, 0.26, 0.24, 0.34, "iron", 2, seg=12, top=1)
+    _frustum(p, (0.0, 0.82, 0.0), (0.0, 0.92, 0.0), 0.2, 0.1, "iron", 1, seg=12, cap0=False, cap1=False)
+    p.cyl_y(0.0, 0.0, 0.08, 0.92, 1.4, "iron", 0, seg=8)
+    p.box(-0.08, 0.08, 0.56, 0.7, -0.215, -0.19, "iron", 0)
+    p.box(-0.06, 0.06, 0.58, 0.68, -0.22, -0.215, "ore_gold", 4)
+    p.prism_z(-0.36, -0.18, [(-0.04, 0.26), (0.04, 0.26), (0.03, 0.22), (-0.03, 0.22)], "iron", [1, 0, 1, 0])
+    p.box(-0.025, 0.025, 0.24, 0.26, -0.37, -0.19, "ore_gold", 4)
+    # blower and blast pipe at +x
+    p.box(0.28, 0.44, 0.0, 0.22, 0.1, 0.36, "iron", 1, top=2)
+    p.cyl_x(0.26, 0.28, 0.13, 0.23, 0.09, "iron", 2, seg=10)
+    p.cyl_x(0.26, 0.42, 0.22, 0.0, 0.035, "iron", 0, seg=6)
+    p.cyl_z(0.0, 0.23, 0.42, 0.22, 0.035, "iron", 0, seg=6)
+    return p
+
+
+def smelt_information(rng: random.Random) -> Prop:
+    p = Prop()
+    # A coreless induction furnace: a steel box housing the water-cooled copper coil, the crucible tilting in
+    # its yoke for the pour, a pouring lip at the front, and the power cabinet with its panel beside it.
+    p.box(-0.42, 0.42, 0.0, 0.04, -0.42, 0.42, "ore_steel", 1, top=2)
+    for x in (-0.34, 0.06):
+        p.box(x - 0.04, x + 0.04, 0.04, 0.5, -0.08, 0.08, "ore_steel", 2)
+    p.box(-0.26, -0.02, 0.18, 0.62, -0.18, 0.18, "ore_steel", 3, top=2)
+    for y in (0.26, 0.34, 0.42, 0.5):
+        p.box(-0.265, -0.015, y, y + 0.025, -0.185, 0.185, "copper", 3)
+    p.box(-0.22, -0.06, 0.62, 0.64, -0.14, 0.14, "ore_gold", 4)
+    p.prism_z(-0.26, -0.18, [(-0.18, 0.58), (-0.1, 0.58), (-0.12, 0.64), (-0.16, 0.64)], "ore_steel", [3, 2, 3, 2])
+    p.box(-0.3, 0.02, 0.0, 0.12, -0.36, -0.22, "granite", 1, top=2)
+    p.box(0.16, 0.42, 0.04, 0.74, 0.04, 0.38, "plaster", 3, top=4, front=4)
+    p.box(0.2, 0.38, 0.44, 0.66, 0.035, 0.04, "iron", 0)
+    p.box(0.22, 0.28, 0.56, 0.6, 0.03, 0.035, "blueprint", 4)
+    p.box(0.3, 0.36, 0.48, 0.52, 0.03, 0.035, "berry", 4)
+    p.cyl_x(-0.02, 0.16, 0.12, 0.14, 0.03, "iron", 0, seg=6)
+    return p
+
+
+def smelt_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A plasma smelter of the coming age: a sealed white pod on a lit plinth, a round port showing the white
+    # heat inside, a hopper feeding it from behind and the ingot mould sliding out at the front.
+    p.cyl_y(0.0, 0.0, 0.4, 0.0, 0.06, "plaster", 3, seg=14)
+    p.cyl_y(0.0, 0.0, 0.37, 0.06, 0.08, "blueprint", 4, seg=14)
+    p.cyl_y(0.0, 0.0, 0.3, 0.08, 0.36, "plaster", 4, seg=12)
+    _dome(p, 0.0, 0.0, 0.3, 0.36, 0.3, "plaster", 4, rings=4, seg=12)
+    p.cyl_z(-0.32, -0.28, 0.0, 0.34, 0.1, "ore_silver", 3, seg=10)
+    p.cyl_z(-0.33, -0.32, 0.0, 0.34, 0.075, "ore_gold", 4, seg=10)
+    p.box(-0.1, 0.1, 0.08, 0.12, -0.44, -0.26, "ore_silver", 3)
+    p.box(-0.06, 0.06, 0.12, 0.15, -0.42, -0.34, "ore_gold", 4)
+    p.cyl_y(0.0, 0.28, 0.08, 0.5, 0.74, "ore_silver", 2, seg=8, r1=0.12)
+    return p
+
+
+def bloom_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A Stueckofen: a tall square shaft of stone, bound with timber, its arched breast glowing at the front;
+    # lever bellows on a frame at the side, and the bloom being worked on a stone block with a sledge.
+    p.box(-0.3, 0.14, 0.0, 1.06, -0.08, 0.36, "stone_wall", 2, top=1)
+    for y in (0.3, 0.62, 0.94):
+        p.box(-0.315, 0.155, y, y + 0.04, -0.095, 0.375, "timber_dark", 1)
+    p.box(-0.2, 0.04, 1.06, 1.08, 0.02, 0.26, "ore_gold", 4)
+    p.prism_z(-0.1, -0.08, [(-0.16, 0.04), (0.0, 0.04), (0.0, 0.24), (-0.08, 0.3), (-0.16, 0.24)], "iron", [0] * 5)
+    p.box(-0.14, -0.02, 0.06, 0.2, -0.105, -0.1, "ore_gold", 4)
+    for z in (-0.04, 0.32):
+        p.box(0.26, 0.3, 0.0, 0.56, z - 0.02, z + 0.02, "timber_dark", 1)
+    p.box(0.24, 0.32, 0.56, 0.6, -0.08, 0.36, "timber_dark", 2)
+    p.prism_z(0.0, 0.28, [(0.16, 0.22), (0.4, 0.18), (0.4, 0.34), (0.16, 0.28)], "hide", [2, 3, 2, 2])
+    _rod(p, (0.4, 0.34, 0.14), (0.44, 0.74, 0.14), 0.015, "wood_pale", 2)
+    p.box(-0.04, 0.24, 0.0, 0.2, -0.44, -0.2, "granite", 2, top=3)
+    p.rock(rng, 0.1, 0.25, -0.32, 0.07, 0.05, 0.06, "ore_gold", 4)
+    _rod(p, (0.32, 0.01, -0.42), (0.1, 0.01, -0.22), 0.015, "wood_pale", 2)
+    p.box(0.3, 0.4, 0.0, 0.07, -0.46, -0.38, "iron", 0)
+    return p
+
+
+def bloom_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # A small blast furnace: a riveted steel shell on a brick hearth with its bustle pipe and tuyeres, a
+    # downcomer from the top falling to the ground, and a domed hot-blast stove of brick beside it.
+    p.box(-0.42, 0.42, 0.0, 0.04, -0.42, 0.42, "granite", 1, top=2)
+    p.cyl_y(-0.12, 0.0, 0.22, 0.04, 0.22, "roof_tile", 1, seg=10, top=2)
+    p.cyl_y(-0.12, 0.0, 0.2, 0.22, 0.68, "iron", 1, seg=10, r1=0.24)
+    p.cyl_y(-0.12, 0.0, 0.24, 0.68, 0.98, "iron", 1, seg=10, r1=0.16)
+    p.cyl_y(-0.12, 0.0, 0.16, 0.98, 1.06, "iron", 2, seg=10)
+    for y in (0.4, 0.6, 0.82):
+        r = 0.2 + (min(y, 0.68) - 0.22) / 0.46 * 0.04 if y < 0.68 else 0.24 - (y - 0.68) / 0.3 * 0.08
+        p.cyl_y(-0.12, 0.0, r + 0.008, y, y + 0.015, "iron", 2, seg=10)
+    p.cyl_y(-0.12, 0.0, 0.27, 0.26, 0.3, "iron", 0, seg=10)
+    p.box(-0.18, -0.06, 0.06, 0.16, -0.235, -0.2, "iron", 0)
+    p.box(-0.16, -0.08, 0.08, 0.14, -0.24, -0.235, "ore_gold", 4)
+    p.box(-0.16, -0.08, 0.04, 0.05, -0.4, -0.22, "ore_gold", 4)
+    _frustum(p, (-0.12, 1.06, 0.0), (0.12, 1.12, 0.12), 0.04, 0.04, "iron", 0, seg=6)
+    _frustum(p, (0.12, 1.12, 0.12), (0.18, 0.04, 0.2), 0.04, 0.04, "iron", 0, seg=6)
+    p.cyl_y(0.28, 0.24, 0.13, 0.04, 0.7, "roof_tile", 2, seg=10)
+    _dome(p, 0.28, 0.24, 0.13, 0.7, 0.1, "roof_tile", 3, rings=3, seg=10)
+    _frustum(p, (0.18, 0.28, 0.16), (0.06, 0.28, 0.06), 0.035, 0.035, "iron", 0, seg=6)
+    return p
+
+
+def bloom_information(rng: random.Random) -> Prop:
+    p = Prop()
+    # An oxygen converter: a pear-shaped steel vessel hung on trunnions between two piers, the oxygen lance
+    # coming down from a gantry into its mouth under a fume hood, and the ladle car waiting beneath.
+    p.box(-0.42, 0.42, 0.0, 0.04, -0.42, 0.42, "ore_steel", 1, top=2)
+    for x in (-0.36, 0.28):
+        p.box(x - 0.06, x + 0.06, 0.04, 0.5, -0.1, 0.1, "ore_steel", 2, top=3)
+    p.cyl_y(-0.04, 0.0, 0.14, 0.14, 0.3, "iron", 1, seg=12, r1=0.24)
+    p.cyl_y(-0.04, 0.0, 0.24, 0.3, 0.56, "iron", 1, seg=12)
+    _frustum(p, (-0.04, 0.56, 0.0), (-0.04, 0.7, 0.0), 0.24, 0.11, "iron", 1, seg=12, cap0=False)
+    p.cyl_y(-0.04, 0.0, 0.08, 0.7, 0.705, "ore_gold", 4, seg=10)
+    p.cyl_x(-0.3, 0.22, 0.44, 0.0, 0.04, "ore_steel", 3, seg=8)
+    for x in (-0.38, 0.3):
+        p.box(x - 0.03, x + 0.03, 0.5, 1.0, -0.03, 0.03, "ore_steel", 2)
+    p.box(-0.42, 0.34, 1.0, 1.08, -0.12, 0.12, "ore_steel", 2, top=3)
+    p.cyl_y(-0.04, 0.0, 0.015, 0.74, 1.0, "ore_silver", 3, seg=5)
+    _frustum(p, (-0.04, 0.96, 0.0), (-0.04, 0.82, 0.0), 0.1, 0.18, "ore_steel", 2, seg=8, cap0=False, cap1=False)
+    p.box(-0.2, 0.12, 0.04, 0.1, -0.4, -0.18, "iron", 0)
+    p.cyl_y(-0.04, -0.29, 0.09, 0.1, 0.22, "iron", 1, seg=8, r1=0.1, top=0)
+    return p
+
+
+def bloom_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A hydrogen reduction shaft of the coming age: a slim white tower ringed with lit feed pipes, ore going
+    # in at the top and clean iron coming out at the foot, its hydrogen held in a sphere beside it.
+    p.box(-0.42, 0.42, 0.0, 0.04, -0.42, 0.42, "plaster", 3, top=4)
+    p.cyl_y(-0.1, 0.0, 0.16, 0.04, 1.12, "plaster", 4, seg=10)
+    _frustum(p, (-0.1, 1.12, 0.0), (-0.1, 1.2, 0.0), 0.16, 0.08, "plaster", 3, seg=10, cap0=False)
+    for y in (0.3, 0.52, 0.74):
+        p.cyl_y(-0.1, 0.0, 0.19, y, y + 0.03, "blueprint", 4, seg=10)
+    p.box(-0.16, -0.04, 0.04, 0.12, -0.36, -0.14, "ore_silver", 3)
+    p.box(-0.14, -0.06, 0.12, 0.14, -0.34, -0.2, "ore_steel", 2)
+    p.cyl_y(0.26, 0.2, 0.04, 0.04, 0.2, "ore_silver", 2, seg=6)
+    _dome(p, 0.26, 0.2, 0.16, 0.2, 0.16, "plaster", 4, rings=3, seg=10)
+    _frustum(p, (0.26, 0.2, 0.2), (0.26, 0.12, 0.2), 0.16, 0.0, "plaster", 3, seg=10, cap0=False)
+    _frustum(p, (0.16, 0.3, 0.14), (0.04, 0.42, 0.02), 0.025, 0.025, "ore_silver", 3, seg=6)
+    return p
+
+
+def esmelt_information(rng: random.Random) -> Prop:
+    p = Prop()
+    # An electric arc furnace: a squat steel shell with water-cooled panels, a domed refractory roof pierced by
+    # three graphite electrodes held on arms from a mast, the tapping spout at the front and the transformer
+    # vault behind.
+    p.box(-0.42, 0.42, 0.0, 0.04, -0.42, 0.42, "ore_steel", 1, top=2)
+    p.cyl_y(-0.04, -0.06, 0.26, 0.04, 0.38, "ore_steel", 2, seg=12)
+    for y in (0.14, 0.26):
+        p.cyl_y(-0.04, -0.06, 0.267, y, y + 0.02, "copper", 2, seg=12)
+    _dome(p, -0.04, -0.06, 0.28, 0.38, 0.1, "roof_tile", 2, rings=3, seg=12)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        x, z = -0.04 + 0.1 * math.cos(a), -0.06 + 0.1 * math.sin(a)
+        p.cyl_y(x, z, 0.03, 0.44, 0.78, "iron", 0, seg=6)
+        p.cyl_y(x, z, 0.035, 0.46, 0.48, "ore_gold", 4, seg=6)
+        _rod(p, (x, 0.72, z), (0.3, 0.72 + 0.04 * k, 0.28), 0.02, "ore_steel", 3)
+    p.box(0.27, 0.35, 0.04, 0.9, 0.25, 0.33, "ore_steel", 2, top=3)
+    p.prism_z(-0.46, -0.3, [(-0.08, 0.16), (0.0, 0.16), (-0.01, 0.12), (-0.07, 0.12)], "ore_steel", [2, 1, 2, 1])
+    p.box(-0.06, -0.02, 0.159, 0.161, -0.44, -0.32, "ore_gold", 4)
+    p.box(-0.42, -0.14, 0.04, 0.4, 0.22, 0.42, "stone_wall", 3, top=4)
+    for x in (-0.36, -0.28, -0.2):
+        p.cyl_y(x, 0.32, 0.02, 0.4, 0.5, "plaster", 3, seg=6)
+    return p
+
+
+def esmelt_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A levitation smelter of the coming age: a ring of white coil housings on three legs holding a glowing
+    # drop of molten metal in the air, nothing touching it, a catch basin below on a lit plinth.
+    p.cyl_y(0.0, 0.0, 0.38, 0.0, 0.05, "plaster", 3, seg=14)
+    p.cyl_y(0.0, 0.0, 0.35, 0.05, 0.07, "blueprint", 4, seg=14)
+    p.cyl_y(0.0, 0.0, 0.18, 0.07, 0.16, "ore_silver", 2, seg=12, r1=0.22, top=1)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.3
+        x, z = 0.3 * math.cos(a), 0.3 * math.sin(a)
+        _rod(p, (x, 0.05, z), (0.24 * math.cos(a), 0.76, 0.24 * math.sin(a)), 0.025, "plaster", 4)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        x, z = 0.24 * math.cos(a), 0.24 * math.sin(a)
+        p.cyl_y(x, z, 0.07, 0.74, 0.86, "plaster", 4, seg=6)
+        p.cyl_y(x, z, 0.072, 0.78, 0.81, "blueprint", 4, seg=6)
+    _dome(p, 0.0, 0.0, 0.11, 0.42, 0.11, "ore_gold", 4, rings=3, seg=10)
+    _frustum(p, (0.0, 0.42, 0.0), (0.0, 0.3, 0.0), 0.11, 0.0, "ore_gold", 4, seg=10, cap0=False)
+    return p
+
+
+def gen_information(rng: random.Random) -> Prop:
+    p = Prop()
+    # A containerised wood-chip generator set: a ribbed steel box on skids with its louvred end, a radiator
+    # grille, a silenced exhaust stack with a rain cap, and a chip hopper and auger at the back.
+    for z in (-0.3, 0.3):
+        p.box(-0.42, 0.42, 0.0, 0.04, z - 0.04, z + 0.04, "iron", 0)
+    p.box(-0.42, 0.42, 0.04, 0.5, -0.24, 0.24, "berry", 2, top=3)
+    for k in range(9):
+        x = -0.36 + k * 0.09
+        for z in (-0.245, 0.24):
+            p.box(x - 0.015, x + 0.015, 0.06, 0.48, z, z + 0.005, "berry", 3)
+    p.box(-0.425, -0.42, 0.08, 0.46, -0.2, 0.2, "ore_steel", 2)
+    for y in (0.14, 0.22, 0.3, 0.38):
+        p.box(-0.43, -0.425, y, y + 0.02, -0.18, 0.18, "iron", 0)
+    p.box(0.42, 0.425, 0.12, 0.42, -0.18, 0.18, "iron", 0)
+    p.cyl_y(-0.2, 0.0, 0.045, 0.5, 0.92, "ore_silver", 2, seg=8)
+    p.cyl_y(-0.2, 0.0, 0.07, 0.6, 0.76, "ore_silver", 3, seg=8)
+    p.box(-0.26, -0.14, 0.92, 0.935, -0.06, 0.06, "ore_silver", 3)
+    p.cyl_y(0.18, 0.34, 0.1, 0.24, 0.56, "ore_steel", 2, seg=8, r1=0.16)
+    p.cyl_y(0.18, 0.34, 0.03, 0.04, 0.24, "ore_steel", 1, seg=6)
+    p.cyl_y(0.18, 0.34, 0.14, 0.555, 0.56, "bark", 2, seg=8)
+    p.box(0.1, 0.3, 0.2, 0.38, -0.25, -0.245, "plaster", 4)
+    return p
+
+
+def gen_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A turbine pod of the coming age: a white body rounded at the ends, a lit band, a glass panel over the
+    # spinning core, a quiet vent on top and the feed running into the floor.
+    p.box(-0.38, 0.38, 0.0, 0.04, -0.3, 0.3, "plaster", 3, top=4)
+    p.cyl_x(-0.22, 0.22, 0.3, 0.0, 0.24, "plaster", 4, seg=12)
+    for s in (-1, 1):
+        _frustum(p, (0.22 * s, 0.3, 0.0), (0.36 * s, 0.3, 0.0), 0.24, 0.1, "plaster", 4, seg=12, cap0=False)
+    p.box(-0.2, 0.2, 0.29, 0.33, -0.245, -0.235, "blueprint", 4)
+    p.box(-0.12, 0.12, 0.36, 0.46, -0.21, -0.2, "glass", 4)
+    p.box(-0.08, 0.08, 0.53, 0.58, -0.08, 0.08, "ore_silver", 3)
+    for k in range(3):
+        x = -0.05 + k * 0.05
+        p.box(x - 0.012, x + 0.012, 0.58, 0.585, -0.07, 0.07, "iron", 0)
+    for x in (-0.2, 0.2):
+        p.box(x - 0.05, x + 0.05, 0.04, 0.1, -0.16, 0.16, "plaster", 3)
+    return p
+
+
+def conduit_information(rng: random.Random) -> Prop:
+    p = Prop()
+    # A ground-level cable tray cross: galvanised ladder trays running to each edge of the cell, grey
+    # sheathed cables laid in them, and a junction box at the crossing.
+    for axis in ("x", "z"):
+        for s in (-1, 1):
+            if axis == "x":
+                p.box(0.08 * s if s > 0 else -0.5, 0.5 if s > 0 else -0.08, 0.0, 0.04, -0.07, -0.06, "ore_silver", 3)
+                p.box(0.08 * s if s > 0 else -0.5, 0.5 if s > 0 else -0.08, 0.0, 0.04, 0.06, 0.07, "ore_silver", 3)
+                p.box(0.08 * s if s > 0 else -0.5, 0.5 if s > 0 else -0.08, 0.02, 0.045, -0.05, 0.05, "ore_steel", 2)
+                for k in range(3):
+                    x = s * (0.16 + k * 0.12)
+                    p.box(x - 0.01, x + 0.01, 0.0, 0.012, -0.06, 0.06, "ore_silver", 2)
+            else:
+                z0, z1 = (0.08, 0.5) if s > 0 else (-0.5, -0.08)
+                p.box(-0.07, -0.06, 0.0, 0.04, z0, z1, "ore_silver", 3)
+                p.box(0.06, 0.07, 0.0, 0.04, z0, z1, "ore_silver", 3)
+                p.box(-0.05, 0.05, 0.02, 0.045, z0, z1, "ore_steel", 2)
+    p.box(-0.1, 0.1, 0.0, 0.12, -0.1, 0.1, "plaster", 3, top=4)
+    p.box(-0.03, 0.03, 0.12, 0.125, -0.03, 0.03, "berry", 4)
+    return p
+
+
+def conduit_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # Power lines of the coming age: low white channels set flush with the ground, a lit seam down each one,
+    # meeting at a round hub with a lit ring.
+    for x0, x1, z0, z1 in ((-0.5, -0.06, -0.04, 0.04), (0.06, 0.5, -0.04, 0.04), (-0.04, 0.04, -0.5, -0.06), (-0.04, 0.04, 0.06, 0.5)):
+        p.box(x0, x1, 0.0, 0.025, z0, z1, "plaster", 4)
+        if x1 - x0 > z1 - z0:
+            p.box(x0, x1, 0.025, 0.03, -0.012, 0.012, "blueprint", 4)
+        else:
+            p.box(-0.012, 0.012, 0.025, 0.03, z0, z1, "blueprint", 4)
+    p.cyl_y(0.0, 0.0, 0.1, 0.0, 0.05, "plaster", 4, seg=12)
+    p.cyl_y(0.0, 0.0, 0.07, 0.05, 0.06, "blueprint", 4, seg=12)
+    return p
+
+
 FAMILIES = {
     "Bed_SticksAndStones": bed_stone_age,
     "Bed_Agrarian": bed_farming,
@@ -3187,4 +3539,19 @@ FAMILIES = {
     "TrapIEDIncendiary_Medieval": ied_naphtha,
     "TrapIEDIncendiary_Industrial": ied_flame_fougasse,
     "TrapIEDIncendiary_Exotic": ied_incendiary_smart,
+    "SmeltingFurnace_Classical": smelt_classical,
+    "SmeltingFurnace_Medieval": smelt_medieval,
+    "SmeltingFurnace_Industrial": smelt_industrial,
+    "SmeltingFurnace_Information": smelt_information,
+    "SmeltingFurnace_Exotic": smelt_exotic,
+    "Bloomery_Medieval": bloom_medieval,
+    "Bloomery_Industrial": bloom_industrial,
+    "Bloomery_Information": bloom_information,
+    "Bloomery_Exotic": bloom_exotic,
+    "ElectricSmelter_Information": esmelt_information,
+    "ElectricSmelter_Exotic": esmelt_exotic,
+    "WoodFiredGenerator_Information": gen_information,
+    "WoodFiredGenerator_Exotic": gen_exotic,
+    "PowerConduit_Information": conduit_information,
+    "PowerConduit_Exotic": conduit_exotic,
 }
