@@ -1,4 +1,4 @@
-# Fence lengths that join their neighbours, a look per age (swm/prop_build.py, recipes/fences.py). Each
+# Fence lengths that join their neighbours, a look per material (Fence wood, Fence_Stony, Fence_Metallic) and age (swm/prop_build.py, recipes/fences.py). Each
 # family's variants are its four pieces: _a end, _b straight, _c corner, _d tee (simWorld.Host FenceLinks).
 # Budgets are the Host's default 1200, visual plus collision.
 recipe = "fences"
@@ -6,11 +6,19 @@ seed = 1221
 
 [families]
 Fence = 1200
-Fence_Bronze = 1200
-Fence_Classical = 1200
 Fence_Medieval = 1200
 Fence_Industrial = 1200
 Fence_Information = 1200
 Fence_Exotic = 1200
+Fence_Stony = 1200
+Fence_Stony_Classical = 1200
+Fence_Stony_Medieval = 1200
+Fence_Stony_Industrial = 1200
+Fence_Stony_Information = 1200
+Fence_Stony_Exotic = 1200
+Fence_Metallic = 1200
+Fence_Metallic_Industrial = 1200
+Fence_Metallic_Information = 1200
+Fence_Metallic_Exotic = 1200
 Frame_Fence = 1200
 Blueprint_Fence = 1200

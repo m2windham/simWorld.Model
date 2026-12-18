@@ -13,15 +13,18 @@ Assets/Scripts/FenceLinks.cs):
 Every half-length reaches the cell's edge, where the neighbour's meets it. Pieces are authored on the cell, its
 centre at the origin (`centred`), so a piece with one arm is not shifted to centre its own bounds.
 
-The look follows how livestock really were penned in each age (the fold the sim builds from the farming age on):
+The look follows what the fence is built of first (the sim's stuff: wood, stone or metal), as a stone wall built in
+the Middle Ages is still stone, and the age second, for the style within that material; it follows how livestock
+really were penned. A material's own family is `Fence_<StuffCategory>` (`Fence` itself is wood), and its age
+looks hang off it as any era look does (`Fence_Stony_Medieval`):
 
-- Fence (farming): woven wattle hurdles between driven stakes.
-- Bronze: a low mud-brick fold wall with a rounded top.
-- Classical: a dry-stone wall of rough field stones under a row of coping stones.
-- Medieval: post-and-rail of split timber.
-- Industrial: iron estate railings, flat bars between round iron posts.
-- Information: galvanised posts and a top rail with strained wire between them.
-- Exotic: slim white posts with a band of light strung between them.
+- Wood: woven wattle hurdles (farming), split post-and-rail (Medieval), a painted picket fence (Industrial),
+  sawn posts with stock netting under a top rail (Information), curved laminated slats with a light strip (Exotic).
+- Stone: rough field stones laid dry (farming), dressed ashlar with a cap (Classical), dry stone under coping
+  stones set on edge (Medieval), a mortared wall with piers and flat coping (Industrial), wire gabions packed with
+  stone (Information), cast stone with a seam of light (Exotic).
+- Metal: wrought-iron railings with spear heads (the first look), cast-iron estate railings (Industrial), chain
+  link on steel posts (Information), slim posts with a band of light (Exotic).
 """
 
 from __future__ import annotations
@@ -59,6 +62,11 @@ def _post_at(p: Prop, d, dist: float, r: float, y1: float, swatch: str, shade=2,
         p.box(x - r, x + r, 0.0, y1, z - r, z + r, swatch, shade, top=shade + 1)
 
 
+def _straight(arms) -> bool:
+    """A piece that only runs through: a wall needs no pier there, only where it turns or ends."""
+    return len(arms) == 2 and arms[0][0] == -arms[1][0] and arms[0][1] == -arms[1][1]
+
+
 def _make(look):
     def make(rng: random.Random, variant: int) -> Prop:
         p = Prop()
@@ -80,20 +88,6 @@ def wattle(p: Prop, rng, arms) -> None:
         _span(p, d, 0.0, 0.5, 0.04, 0.44, 0.05, "wattle", 2, top=3)
         for y in (0.14, 0.28, 0.4):
             _span(p, d, 0.02, 0.5, y, y + 0.03, 0.065, "wattle", 1)
-
-
-def mudbrick(p: Prop, rng, arms) -> None:
-    # A low fold wall of mud brick, plastered, its top rounded off by the weather.
-    p.cyl_y(0.0, 0.0, 0.11, 0.0, 0.5, "daub", 2, seg=8, top=3)
-    _dome_cap(p, 0.11, 0.5, "daub")
-    for d in arms:
-        _span(p, d, 0.0, 0.5, 0.0, 0.46, 0.2, "daub", 2, top=3)
-        _span(p, d, 0.0, 0.5, 0.46, 0.5, 0.16, "daub", 3, top=3)
-        _span(p, d, 0.0, 0.5, 0.0, 0.06, 0.22, "soil", 1)
-
-
-def _dome_cap(p: Prop, r: float, y: float, swatch: str) -> None:
-    p.cyl_y(0.0, 0.0, r, y, y + 0.03, swatch, 3, seg=8, r1=r * 0.6, top=3)
 
 
 def drystone(p: Prop, rng, arms) -> None:
@@ -129,16 +123,6 @@ def iron_railing(p: Prop, rng, arms) -> None:
             _span(p, d, 0.0, 0.5, y, y + 0.03, 0.014, "iron", 1)
 
 
-def wire(p: Prop, rng, arms) -> None:
-    # Galvanised steel posts and a top rail, with strained wire below it.
-    p.cyl_y(0.0, 0.0, 0.03, 0.0, 0.72, "ore_silver", 3, seg=6, top=4)
-    for d in arms:
-        _span(p, d, 0.0, 0.5, 0.66, 0.69, 0.035, "ore_silver", 3)
-        for y in (0.12, 0.3, 0.48):
-            _span(p, d, 0.0, 0.5, y, y + 0.012, 0.01, "ore_steel", 2)
-        _span(p, d, 0.0, 0.5, 0.0, 0.015, 0.06, "granite", 1)
-
-
 def light_fence(p: Prop, rng, arms) -> None:
     # Slim white posts with a band of light strung between them at knee height.
     p.box(-0.04, 0.04, 0.0, 0.58, -0.04, 0.04, "plaster", 4, top=4)
@@ -153,6 +137,130 @@ def light_fence(p: Prop, rng, arms) -> None:
         _span(p, d, 0.0, 0.5, 0.0, 0.02, 0.1, "plaster", 3)
 
 
+# ---- more wood ----------------------------------------------------------------------------------------------
+
+
+def picket(p: Prop, rng, arms) -> None:
+    # A painted picket fence: square posts, two rails, pointed pickets close together.
+    p.box(-0.04, 0.04, 0.0, 0.62, -0.04, 0.04, "plaster", 3, top=4)
+    p.cyl_y(0.0, 0.0, 0.045, 0.62, 0.68, "plaster", 4, seg=4, r1=0.0)
+    for d in arms:
+        for y in (0.14, 0.42):
+            _span(p, d, 0.0, 0.5, y, y + 0.04, 0.03, "plaster", 2)
+        for k in range(3):
+            t = 0.12 + k * 0.14
+            x, z = d[0] * t, d[1] * t
+            p.box(x - 0.025, x + 0.025, 0.04, 0.5, z - 0.025, z + 0.025, "plaster", 4, top=4)
+            p.cyl_y(x, z, 0.035, 0.5, 0.56, "plaster", 4, seg=4, r1=0.0)
+
+
+def netting(p: Prop, rng, arms) -> None:
+    # Sawn square posts, a top rail and stock netting stapled beneath it.
+    p.box(-0.04, 0.04, 0.0, 0.7, -0.04, 0.04, "plank", 2, top=3)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.62, 0.68, 0.05, "plank", 3, top=3)
+        _span(p, d, 0.04, 0.5, 0.06, 0.56, 0.008, "ore_steel", 3)
+        for y in (0.2, 0.38):
+            _span(p, d, 0.04, 0.5, y, y + 0.01, 0.014, "iron", 1)
+
+
+def slats(p: Prop, rng, arms) -> None:
+    # Curved laminated timber slats on a slim plinth, a strip of light along the top.
+    p.box(-0.05, 0.05, 0.0, 0.6, -0.05, 0.05, "wood_pale", 3, top=4)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.0, 0.06, 0.14, "plaster", 4)
+        for y in (0.12, 0.26, 0.4):
+            _span(p, d, 0.0, 0.5, y, y + 0.1, 0.05, "wood_pale", 3, top=4)
+        _span(p, d, 0.0, 0.5, 0.52, 0.55, 0.06, "blueprint", 4)
+
+
+# ---- stone ----------------------------------------------------------------------------------------------------
+
+
+def fieldstone(p: Prop, rng, arms) -> None:
+    # Rough field stones cleared from the plots and laid dry, no coping: the first stone fold.
+    p.rock(rng, 0.0, 0.0, 0.0, 0.3, 0.4, 0.3, "granite", 2)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.0, 0.26, 0.3, "granite", 1, top=2)
+        for k in range(2):
+            t = 0.14 + k * 0.22
+            p.rock(rng, d[0] * t, 0.2, d[1] * t, 0.22, 0.16 + _jitter(rng, 0.03), 0.22, "granite", 2)
+
+
+def ashlar(p: Prop, rng, arms) -> None:
+    # Dressed stone blocks in courses under a smooth cap, a pier where the wall turns or ends.
+    if not _straight(arms):
+        p.box(-0.18, 0.18, 0.0, 0.62, -0.18, 0.18, "limestone", 3, top=4)
+        p.box(-0.2, 0.2, 0.62, 0.68, -0.2, 0.2, "limestone", 4)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.0, 0.5, 0.26, "limestone", 3, top=3)
+        _span(p, d, 0.0, 0.5, 0.24, 0.26, 0.27, "limestone", 2)
+        _span(p, d, 0.0, 0.5, 0.5, 0.56, 0.3, "limestone", 4, top=4)
+
+
+def mortared(p: Prop, rng, arms) -> None:
+    # A mortared rubble wall with a square pier at the post and flat coping slabs.
+    if not _straight(arms):
+        p.box(-0.17, 0.17, 0.0, 0.7, -0.17, 0.17, "stone_wall", 2, top=3)
+        p.box(-0.19, 0.19, 0.7, 0.75, -0.19, 0.19, "granite", 3)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.0, 0.56, 0.24, "stone_wall", 2, top=2)
+        _span(p, d, 0.0, 0.5, 0.56, 0.61, 0.3, "granite", 3, top=3)
+
+
+def gabion(p: Prop, rng, arms) -> None:
+    # Wire gabion baskets packed with stone, a steel corner post at each join.
+    p.box(-0.03, 0.03, 0.0, 0.58, -0.03, 0.03, "ore_silver", 3)
+    for d in arms:
+        _span(p, d, 0.02, 0.5, 0.0, 0.52, 0.26, "granite", 2, top=2)
+        # The basket's wire edges, along both faces, and stones showing at the top.
+        for y in (0.0, 0.26, 0.5):
+            for side in (-0.135, 0.135):
+                if d[0]:
+                    x0, x1 = sorted((d[0] * 0.02, d[0] * 0.5))
+                    p.box(x0, x1, y, y + 0.02, side - 0.008, side + 0.008, "ore_silver", 3)
+                else:
+                    z0, z1 = sorted((d[1] * 0.02, d[1] * 0.5))
+                    p.box(side - 0.008, side + 0.008, y, y + 0.02, z0, z1, "ore_silver", 3)
+        for k in range(2):
+            t = 0.14 + k * 0.22
+            p.rock(rng, d[0] * t, 0.5, d[1] * t, 0.17, 0.05, 0.17, "granite", 2)
+
+
+def cast_stone(p: Prop, rng, arms) -> None:
+    # Smooth cast stone with a seam of light along its face.
+    if not _straight(arms):
+        p.box(-0.15, 0.15, 0.0, 0.62, -0.15, 0.15, "plaster", 3, top=4)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.0, 0.54, 0.22, "plaster", 3, top=4)
+        _span(p, d, 0.0, 0.5, 0.3, 0.33, 0.23, "blueprint", 4)
+
+
+# ---- metal ----------------------------------------------------------------------------------------------------
+
+
+def wrought_iron(p: Prop, rng, arms) -> None:
+    # Hand-forged railings: square bars with spear heads, two flat rails, a heavier post.
+    p.box(-0.03, 0.03, 0.0, 0.74, -0.03, 0.03, "iron", 0)
+    p.cyl_y(0.0, 0.0, 0.05, 0.74, 0.82, "iron", 0, seg=4, r1=0.0)
+    for d in arms:
+        for y in (0.1, 0.56):
+            _span(p, d, 0.0, 0.5, y, y + 0.025, 0.02, "iron", 1)
+        for k in range(3):
+            t = 0.12 + k * 0.13
+            x, z = d[0] * t, d[1] * t
+            p.box(x - 0.01, x + 0.01, 0.04, 0.66, z - 0.01, z + 0.01, "iron", 0)
+            p.cyl_y(x, z, 0.025, 0.66, 0.72, "iron", 0, seg=4, r1=0.0)
+
+
+def chain_link(p: Prop, rng, arms) -> None:
+    # Chain link on galvanised steel posts, a top rail and the mesh as a pale grey screen.
+    p.cyl_y(0.0, 0.0, 0.03, 0.0, 0.8, "ore_silver", 3, seg=6, top=4)
+    for d in arms:
+        _span(p, d, 0.0, 0.5, 0.72, 0.75, 0.03, "ore_silver", 3)
+        _span(p, d, 0.03, 0.5, 0.04, 0.72, 0.006, "ore_steel", 2)
+
+
 def fence_frame(rng: random.Random) -> Prop:
     p = Prop()
     # Being set out: a post driven, its hole's spoil beside it, a stake and string, rails waiting on the ground.
@@ -165,12 +273,20 @@ def fence_frame(rng: random.Random) -> Prop:
 
 FAMILIES = {
     "Fence": _make(wattle),
-    "Fence_Bronze": _make(mudbrick),
-    "Fence_Classical": _make(drystone),
     "Fence_Medieval": _make(post_and_rail),
-    "Fence_Industrial": _make(iron_railing),
-    "Fence_Information": _make(wire),
-    "Fence_Exotic": _make(light_fence),
+    "Fence_Industrial": _make(picket),
+    "Fence_Information": _make(netting),
+    "Fence_Exotic": _make(slats),
+    "Fence_Stony": _make(fieldstone),
+    "Fence_Stony_Classical": _make(ashlar),
+    "Fence_Stony_Medieval": _make(drystone),
+    "Fence_Stony_Industrial": _make(mortared),
+    "Fence_Stony_Information": _make(gabion),
+    "Fence_Stony_Exotic": _make(cast_stone),
+    "Fence_Metallic": _make(wrought_iron),
+    "Fence_Metallic_Industrial": _make(iron_railing),
+    "Fence_Metallic_Information": _make(chain_link),
+    "Fence_Metallic_Exotic": _make(light_fence),
     "Frame_Fence": fence_frame,
     "Blueprint_Fence": blueprint_outline(0.12, 0.12, 0.55),
 }
