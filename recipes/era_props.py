@@ -3408,7 +3408,272 @@ def conduit_exotic(rng: random.Random) -> Prop:
     return p
 
 
+
+# ---------------------------------------------------------------- batch 8: the iron stove and the irrigation channel
+#
+# IronStove (core heat lane, gated on CokeSmelting, Industrial): the shipped model is the Industrial look, a
+# black cast-iron kitchen range on a brick hearth with nickel trim, a firebox and an oven door, hob lids, a
+# kettle and a pipe up the back (the household range that spread once cast iron was cheap). Information: an
+# enamelled wood stove (cream, red, green or blue by household) with a tall glass door, a log niche under it
+# and a stainless twin-wall flue. Exotic: a soapstone mass heater, stone courses with a glowing slot, a
+# pellet hopper and a thin flue. Each is kept apart from the Campfire looks of the same ages (the pot-belly
+# stove, the black steel box, the white heat column) by its shape and colour.
+# IrrigationChannel (Agrarian): one cell of ditch with water. A channel has no direction in the core (it is
+# spawned unturned and joins any neighbour), so every look is square: water over the whole cell, low lips on
+# the four edges and the age shown at the corners: spoil banks and reeds (farming), mud-brick piers (Bronze,
+# after Mesopotamian canals), dressed stone (Classical), stakes and wattle hurdles (Medieval), engineering
+# brick with a coping (Industrial), precast concrete with a gauge post on some cells (Information), white
+# nodes with lit strips (Exotic). The ground sits at y = 0, so the water is a thin sheet and the banks stand
+# up from it, as a ditch's spoil does.
+
+
+def ironstove_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # Brick hearth, legs, the black range body and its back panel with a warming shelf.
+    p.box(-0.46, 0.46, 0.0, 0.05, -0.4, 0.36, "roof_tile", 2, top=3)
+    for x in (-0.32, 0.32):
+        for z in (-0.18, 0.22):
+            p.box(x - 0.03, x + 0.03, 0.05, 0.16, z - 0.03, z + 0.03, "iron", 0)
+    p.box(-0.37, 0.37, 0.16, 0.62, -0.22, 0.26, "iron", 1, top=0, front=1)
+    p.box(-0.38, 0.38, 0.6, 0.63, -0.235, 0.27, "iron", 0, top=0)
+    p.box(-0.38, 0.38, 0.6, 0.63, -0.245, -0.235, "ore_silver", 3)
+    p.box(-0.37, 0.37, 0.63, 0.92, 0.22, 0.27, "iron", 1)
+    p.box(-0.37, 0.37, 0.88, 0.91, 0.1, 0.22, "iron", 0, top=1)
+    # Firebox door with its glowing draught slot, ash door, oven door with a nickel latch.
+    p.box(-0.33, -0.05, 0.32, 0.56, -0.235, -0.22, "iron", 0)
+    p.box(-0.26, -0.12, 0.35, 0.385, -0.24, -0.235, "ore_gold", 4)
+    p.box(-0.3, -0.08, 0.19, 0.28, -0.235, -0.22, "iron", 0)
+    p.box(0.01, 0.33, 0.2, 0.56, -0.235, -0.22, "iron", 0)
+    p.box(0.25, 0.3, 0.36, 0.4, -0.25, -0.235, "ore_silver", 3)
+    p.cyl_x(-0.36, 0.36, 0.48, -0.29, 0.012, "ore_silver", 3, seg=4)
+    for x in (-0.3, 0.3):
+        p.box(x - 0.012, x + 0.012, 0.46, 0.5, -0.29, -0.235, "ore_silver", 3)
+    # Hob lids, a kettle on one, and the stovepipe up from the back with a damper collar.
+    for x in (-0.2, 0.12):
+        p.cyl_y(x, -0.02, 0.09, 0.63, 0.64, "iron", 0, seg=8)
+    kx = rng.choice([-0.2, 0.12])
+    p.cyl_y(kx, -0.02, 0.085, 0.64, 0.76, "copper", 2, seg=8, r1=0.07)
+    p.cyl_y(kx, -0.02, 0.03, 0.76, 0.8, "copper", 3, seg=6)
+    p.cyl_z(-0.02 - 0.15, -0.02 - 0.07, kx, 0.72, 0.015, "copper", 2, seg=4)
+    p.cyl_y(0.24, 0.17, 0.06, 0.92, 1.62, "iron", 0, seg=8)
+    p.cyl_y(0.24, 0.17, 0.072, 1.2, 1.24, "iron", 1, seg=8)
+    if rng.random() < 0.6:
+        # A coal scuttle at the hearth's front corner.
+        p.cyl_y(-0.38, -0.32, 0.06, 0.05, 0.17, "iron", 1, seg=6, r1=0.07, top=0)
+        p.cyl_y(-0.38, -0.32, 0.055, 0.17, 0.18, "iron", 0, seg=6)
+    return p
+
+
+_ENAMEL = [("plaster", 4), ("berry", 2), ("leaf", 1), ("tunic", 2)]
+
+
+def ironstove_information(rng: random.Random) -> Prop:
+    p = Prop()
+    enamel, shade = _ENAMEL[rng.randrange(len(_ENAMEL))]
+    # A slate hearth plate, a short plinth with a log niche, the enamelled body and its black top plate.
+    p.box(-0.42, 0.42, 0.0, 0.03, -0.42, 0.34, "stone_wall", 0, top=1)
+    p.box(-0.25, 0.25, 0.03, 0.06, -0.18, 0.22, "iron", 0)
+    p.box(-0.25, 0.25, 0.06, 0.2, -0.18, 0.22, enamel, shade)
+    p.box(-0.2, 0.2, 0.08, 0.18, -0.185, -0.17, "iron", 0)
+    for k in range(3):
+        p.cyl_x(-0.17, 0.17, 0.105 + (k % 2) * 0.03, -0.16 + k * 0.035, 0.022, "wood_pale", 2, seg=5)
+    p.box(-0.26, 0.26, 0.2, 0.76, -0.19, 0.23, enamel, shade, top=shade, front=shade)
+    p.box(-0.27, 0.27, 0.76, 0.8, -0.2, 0.24, "iron", 0, top=1)
+    # The tall glass door: a black frame, dark glass and the fire low behind it.
+    p.box(-0.19, 0.19, 0.26, 0.7, -0.2, -0.19, "iron", 0)
+    p.box(-0.15, 0.15, 0.3, 0.66, -0.205, -0.2, "glass", 0)
+    p.box(-0.12, 0.12, 0.31, 0.37, -0.21, -0.205, "ore_gold", 4)
+    for k in range(2):
+        x = -0.05 + k * 0.1
+        p.box(x - 0.03, x + 0.03, 0.37, 0.43 + rng.uniform(0.0, 0.07), -0.21, -0.205, rng.choice(["ore_gold", "copper"]), 4)
+    p.box(0.2, 0.225, 0.4, 0.58, -0.215, -0.2, "ore_silver", 3)
+    # A stainless twin-wall flue straight up, with a collar where it meets the top.
+    p.cyl_y(0.0, 0.04, 0.085, 0.8, 0.86, "iron", 0, seg=8)
+    p.cyl_y(0.0, 0.04, 0.07, 0.86, 1.62, "ore_silver", 3, seg=8)
+    p.cyl_y(0.0, 0.04, 0.08, 1.3, 1.33, "ore_silver", 2, seg=8)
+    return p
+
+
+def ironstove_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # A soapstone mass heater: a lit plinth, stone courses that hold the heat, a glowing slot behind a white
+    # frame, a pellet hopper on the side and a thin flue.
+    p.box(-0.34, 0.34, 0.0, 0.08, -0.3, 0.3, "plaster", 4, top=4)
+    p.box(-0.3, 0.3, 0.08, 0.1, -0.26, 0.26, "blueprint", 4)
+    p.box(-0.26, 0.26, 0.1, 1.06, -0.22, 0.22, "granite", 1, top=2, front=1)
+    for y in (0.3, 0.52, 0.74, 0.94):
+        p.box(-0.265, 0.265, y, y + 0.02, -0.225, 0.225, "granite", 3)
+    p.box(-0.17, 0.17, 0.36, 0.5, -0.23, -0.22, "plaster", 4)
+    p.box(-0.13, 0.13, 0.39, 0.47, -0.235, -0.23, "ore_gold", 4)
+    p.box(0.26, 0.38, 0.1, 0.62, -0.1, 0.12, "plaster", 4, top=3)
+    p.box(0.27, 0.37, 0.62, 0.66, -0.09, 0.11, "iron", 0)
+    p.box(0.38, 0.385, 0.3, 0.5, -0.02, 0.04, "blueprint", 4)
+    p.cyl_y(0.0, 0.08, 0.045, 1.06, 1.58, "ore_silver", 3, seg=6)
+    p.cyl_y(0.0, 0.08, 0.055, 1.58, 1.6, "ore_silver", 2, seg=6)
+    return p
+
+
+def ironstove_frame(rng: random.Random) -> Prop:
+    p = Prop()
+    # Being set up: the brick hearth laid, the legs and bottom plate bolted, two side plates up, and the pipe
+    # lengths lying on the floor.
+    p.box(-0.46, 0.46, 0.0, 0.05, -0.4, 0.36, "roof_tile", 2, top=3)
+    for x in (-0.32, 0.32):
+        for z in (-0.18, 0.22):
+            p.box(x - 0.03, x + 0.03, 0.05, 0.16, z - 0.03, z + 0.03, "iron", 0)
+    p.box(-0.37, 0.37, 0.16, 0.19, -0.22, 0.26, "iron", 1)
+    p.box(-0.37, -0.34, 0.19, 0.62, -0.22, 0.26, "iron", 1)
+    p.box(-0.37, 0.37, 0.19, 0.62, 0.23, 0.26, "iron", 1)
+    for k in range(2):
+        p.cyl_x(-0.1 + k * 0.08, 0.34 + k * 0.08, 0.11, -0.36 + k * 0.03, 0.06, "iron", 0, seg=8)
+    return p
+
+
+# -- irrigation channel
+#
+# A channel has no direction in the core (it is spawned unturned and joins any neighbour), so every look is
+# square: water over the whole cell and the age shown by what stands at its four corners. A run of cells is
+# one unbroken band of water with its banks marked at every cell, and a bend or a fork joins up the same way.
+
+
+def _channel_water(p, shade=3):
+    p.box(-0.5, 0.5, 0.0, 0.016, -0.5, 0.5, "glass", shade, top=shade + 1)
+
+
+_CORNERS = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+
+
+def _corner_l(p, sx, sz, arm, w, y0, y1, swatch, shade, top=None):
+    """An L of two short walls hugging a cell corner, one arm along each edge."""
+    x, z = sx * 0.5, sz * 0.5
+    p.box(min(x, x - sx * arm), max(x, x - sx * arm), y0, y1, min(z, z - sz * w), max(z, z - sz * w), swatch, shade, top=top)
+    p.box(min(x, x - sx * w), max(x, x - sx * w), y0, y1, min(z - sz * w, z - sz * arm), max(z - sz * w, z - sz * arm), swatch, shade, top=top)
+
+
+def _corner_box(p, sx, sz, size, y0, y1, swatch, shade, top=None):
+    x0, x1 = sorted((sx * 0.5, sx * (0.5 - size)))
+    z0, z1 = sorted((sz * 0.5, sz * (0.5 - size)))
+    p.box(x0, x1, y0, y1, z0, z1, swatch, shade, top=top)
+
+
+def _reeds(p, rng, x, z, n=5):
+    for _ in range(n):
+        rx, rz = x + _jitter(rng, 0.05), z + _jitter(rng, 0.05)
+        p.box(rx - 0.008, rx + 0.008, 0.02, 0.2 + rng.uniform(0.0, 0.1), rz - 0.008, rz + 0.008, rng.choice(["leaf", "leaf_dry"]), 2)
+
+
+def channel_farming(rng: random.Random) -> Prop:
+    p = Prop()
+    # An earth ditch: the dug spoil heaped and grassed at the corners, reeds standing in the water at two.
+    _channel_water(p, 2)
+    for sx, sz in _CORNERS:
+        p.rock(rng, sx * 0.43, 0.0, sz * 0.43, 0.16, 0.07, 0.16, "soil", 2)
+        p.rock(rng, sx * 0.45, 0.05, sz * 0.45, 0.1, 0.03, 0.1, "moss", 2)
+    for sx, sz in rng.sample(_CORNERS, 2):
+        _reeds(p, rng, sx * 0.32, sz * 0.32)
+    return p
+
+
+def channel_bronze(rng: random.Random) -> Prop:
+    p = Prop()
+    # A canal faced with mud brick: two brick courses at each corner, a tied bundle of reeds at one.
+    _channel_water(p)
+    for sx, sz in _CORNERS:
+        _corner_l(p, sx, sz, 0.2, 0.07, 0.0, 0.045, "daub", 1)
+        _corner_l(p, sx, sz, 0.14, 0.07, 0.045, 0.09, "daub", 2, top=3)
+    sx, sz = rng.choice(_CORNERS)
+    p.cyl_y(sx * 0.36, sz * 0.36, 0.03, 0.0, 0.26, "thatch", 2, seg=5, r1=0.022)
+    p.cyl_y(sx * 0.36, sz * 0.36, 0.033, 0.15, 0.17, "wattle", 1, seg=5)
+    return p
+
+
+def channel_classical(rng: random.Random) -> Prop:
+    p = Prop()
+    # Dressed stone: a squared limestone block with a drafted top at each corner.
+    _channel_water(p)
+    for sx, sz in _CORNERS:
+        _corner_box(p, sx, sz, 0.16, 0.0, 0.09, "limestone", 2, top=3)
+        _corner_box(p, sx, sz, 0.13, 0.09, 0.1, "limestone", 3)
+    return p
+
+
+def channel_medieval(rng: random.Random) -> Prop:
+    p = Prop()
+    # A leat held by wattle hurdles round each corner and a driven stake.
+    _channel_water(p)
+    for sx, sz in _CORNERS:
+        _corner_l(p, sx, sz, 0.26, 0.035, 0.0, 0.08, "wattle", 1, top=2)
+        p.cyl_y(sx * 0.45, sz * 0.45, 0.025, 0.0, 0.15 + _jitter(rng, 0.02), "timber_dark", 2, seg=5)
+    return p
+
+
+def channel_industrial(rng: random.Random) -> Prop:
+    p = Prop()
+    # Engineering brick with a blue-grey coping, an iron mooring ring at one corner.
+    _channel_water(p)
+    for sx, sz in _CORNERS:
+        _corner_l(p, sx, sz, 0.24, 0.07, 0.0, 0.07, "roof_tile", 1)
+        _corner_l(p, sx, sz, 0.26, 0.08, 0.07, 0.09, "stone_wall", 2, top=3)
+    sx, sz = rng.choice(_CORNERS)
+    p.cyl_y(sx * 0.46, sz * 0.4, 0.02, 0.09, 0.12, "iron", 0, seg=5)
+    return p
+
+
+def channel_modern(rng: random.Random) -> Prop:
+    p = Prop()
+    # Precast concrete corner units, and on some cells a steel gauge post with red marks.
+    _channel_water(p)
+    for sx, sz in _CORNERS:
+        _corner_l(p, sx, sz, 0.2, 0.06, 0.0, 0.07, "limestone", 3, top=4)
+    if rng.random() < 0.5:
+        sx, sz = rng.choice(_CORNERS)
+        x, z = sx * 0.46, sz * 0.46
+        p.box(x - 0.015, x + 0.015, 0.07, 0.36, z - 0.015, z + 0.015, "ore_silver", 3)
+        for y in (0.14, 0.22, 0.3):
+            p.box(x - 0.02, x + 0.02, y, y + 0.02, z - 0.02, z + 0.02, "berry", 2)
+    return p
+
+
+def channel_exotic(rng: random.Random) -> Prop:
+    p = Prop()
+    # White corner nodes, each ringed with light.
+    _channel_water(p, 4)
+    for sx, sz in _CORNERS:
+        p.cyl_y(sx * 0.44, sz * 0.44, 0.06, 0.0, 0.07, "plaster", 4, seg=8, top=4)
+        p.cyl_y(sx * 0.44, sz * 0.44, 0.065, 0.03, 0.04, "blueprint", 4, seg=8)
+        p.cyl_y(sx * 0.44, sz * 0.44, 0.025, 0.07, 0.075, "blueprint", 4, seg=8)
+    return p
+
+
+def channel_frame(rng: random.Random) -> Prop:
+    p = Prop()
+    # Being dug: the bare cut, spoil heaped on two sides, a spade stuck in the spoil and a basket.
+    p.box(-0.46, 0.46, 0.0, 0.01, -0.46, 0.46, "soil", 1)
+    for sx in (-1, 1):
+        p.rock(rng, sx * 0.4, 0.0, _jitter(rng, 0.08), 0.18, 0.12 + _jitter(rng, 0.02), 0.7, "soil", 2)
+    sx = rng.choice([-1, 1])
+    p.box(sx * 0.4 - 0.012, sx * 0.4 + 0.012, 0.1, 0.5, -0.012, 0.012, "plank", 2)
+    p.box(sx * 0.4 - 0.05, sx * 0.4 + 0.05, 0.03, 0.14, -0.006, 0.006, "iron", 1)
+    p.cyl_y(-sx * 0.12, -0.25, 0.09, 0.01, 0.12, "wattle", 2, seg=7, r1=0.11, top=1)
+    p.cyl_y(-sx * 0.12, -0.25, 0.08, 0.1, 0.11, "soil", 2, seg=7)
+    return p
+
+
 FAMILIES = {
+    "IronStove": ironstove_industrial,
+    "IronStove_Information": ironstove_information,
+    "IronStove_Exotic": ironstove_exotic,
+    "Frame_IronStove": ironstove_frame,
+    "Blueprint_IronStove": blueprint_outline(0.92, 0.76, 1.62),
+    "IrrigationChannel": channel_farming,
+    "IrrigationChannel_Bronze": channel_bronze,
+    "IrrigationChannel_Classical": channel_classical,
+    "IrrigationChannel_Medieval": channel_medieval,
+    "IrrigationChannel_Industrial": channel_industrial,
+    "IrrigationChannel_Information": channel_modern,
+    "IrrigationChannel_Exotic": channel_exotic,
+    "Frame_IrrigationChannel": channel_frame,
+    "Blueprint_IrrigationChannel": blueprint_outline(0.96, 0.96, 0.12),
     "Bed_SticksAndStones": bed_stone_age,
     "Bed_Agrarian": bed_farming,
     "Bed_Industrial": bed_industrial,
