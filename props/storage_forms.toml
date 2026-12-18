@@ -1,0 +1,28 @@
+# The town's store at its real size, one building per age (swm/prop_build.py, recipes/storage_forms.py).
+# Budgets are the Host's measured storage class, 3000 (tools/measure_triangles.py); a frame or blueprint
+# takes its building's budget.
+recipe = "storage_forms"
+seed = 1220
+
+[families]
+Granary = 3000
+Storehouse = 3000
+Horreum = 3000
+TitheBarn = 3000
+Warehouse = 3000
+DistributionCentre = 3000
+AutomatedDepot = 3000
+Frame_Granary = 3000
+Frame_Storehouse = 3000
+Frame_Horreum = 3000
+Frame_TitheBarn = 3000
+Frame_Warehouse = 3000
+Frame_DistributionCentre = 3000
+Frame_AutomatedDepot = 3000
+Blueprint_Granary = 3000
+Blueprint_Storehouse = 3000
+Blueprint_Horreum = 3000
+Blueprint_TitheBarn = 3000
+Blueprint_Warehouse = 3000
+Blueprint_DistributionCentre = 3000
+Blueprint_AutomatedDepot = 3000

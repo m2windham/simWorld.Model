@@ -1,0 +1,20 @@
+# Village wells and the town pump, each with a look per age (swm/prop_build.py, recipes/water_props.py).
+# Budgets are the Host's default 1200 (tools/measure_triangles.py), visual plus collision.
+recipe = "water_props"
+seed = 1219
+
+[families]
+Well = 1200
+Well_Bronze = 1200
+Well_Classical = 1200
+Well_Medieval = 1200
+Well_Industrial = 1200
+Well_Information = 1200
+Well_Exotic = 1200
+WaterPump = 1200
+WaterPump_Information = 1200
+WaterPump_Exotic = 1200
+Frame_Well = 1200
+Blueprint_Well = 1200
+Frame_WaterPump = 1200
+Blueprint_WaterPump = 1200

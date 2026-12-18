@@ -32,11 +32,15 @@ VARIANTS = "abcd"
 
 
 def ground(built) -> None:
-    """Footprint centre to the origin, lowest point to y = 0 (the Host's Sandstone_a convention)."""
+    """Footprint centre to the origin, lowest point to y = 0 (the Host's Sandstone_a convention). A recipe that
+    authors a multi-cell building on its exact footprint sets `centred`, so a porch or a ladder reaching out at
+    the front does not shift the building off its cells; only its lowest point is set on the ground."""
     xs = [p[0] for p in built.verts]
     zs = [p[2] for p in built.verts]
     low = min(p[1] for p in built.verts)
     cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+    if getattr(built, "centred", False):
+        cx = cz = 0.0
     built.verts = [(x - cx, y - low, z - cz) for x, y, z in built.verts]
 
 
@@ -54,6 +58,9 @@ def mesh_object(name: str, built, palette: dict) -> bpy.types.Object:
         u, v = palette[swatch]["uvs"][max(0, min(SHADE_COUNT - 1, shade))]
         for li in poly.loop_indices:
             uv.data[li].uv = (u, v)
+    # A recipe may mark faces smooth-shaded (a tree's leaf masses and limbs); the rest stay flat.
+    for i in getattr(built, "smooth", ()):
+        mesh.polygons[i].use_smooth = True
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
