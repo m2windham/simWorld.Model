@@ -1,0 +1,21 @@
+# The world's trees, one mature model per species (swm/prop_build.py, recipes/trees.py). The Host grows a
+# plant by scaling its model, so these are full-grown. Budgets are the Host's measured Plant_Tree class
+# (tools/measure_triangles.py), visual plus collision.
+recipe = "trees"
+seed = 1218
+
+[families]
+Plant_TreeOak = 1200
+Plant_TreeMaple = 1200
+Plant_TreeBirch = 1200
+Plant_TreeWillow = 1200
+Plant_TreePine = 1200
+Plant_TreeSpruce = 1200
+Plant_TreeCypress = 1200
+Plant_TreeOlive = 1200
+Plant_TreeAcacia = 1200
+Plant_TreeDrago = 1200
+Plant_TreePalm = 1200
+Plant_TreeCecropia = 1200
+Plant_TreeTeak = 1200
+Plant_TreeBamboo = 1200

@@ -54,6 +54,9 @@ def mesh_object(name: str, built, palette: dict) -> bpy.types.Object:
         u, v = palette[swatch]["uvs"][max(0, min(SHADE_COUNT - 1, shade))]
         for li in poly.loop_indices:
             uv.data[li].uv = (u, v)
+    # A recipe may mark faces smooth-shaded (a tree's leaf masses and limbs); the rest stay flat.
+    for i in getattr(built, "smooth", ()):
+        mesh.polygons[i].use_smooth = True
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
