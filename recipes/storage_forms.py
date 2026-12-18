@@ -10,6 +10,9 @@ Authored like recipes/era_props.py: Unity axes, footprint centred, resting on y 
 - Storehouse (4 x 3, Bronze): a mud-brick storeroom with a flat roof on protruding beams, a parapet and one door.
 - Horreum (12 x 6, Classical): a Roman warehouse, a long plastered hall on a stone plinth under a tiled roof,
   a row of cell doors along the front and a pedimented entrance in the middle.
+Every building stays under 4 units tall, the height the Host's chunk culling box reaches (MapRenderer
+ChunkCullHeight), so none is culled while its roof is still on screen.
+
 - Tithe barn (20 x 8, Medieval): a great buttressed stone barn under a steep roof, with tall cart doors in a
   gabled porch on the long front side.
 - Warehouse (24 x 10, Industrial): a railway goods shed of brick with loading doors behind a raised platform,
@@ -103,7 +106,7 @@ def granary(rng: random.Random) -> Prop:
 
 def storehouse(rng: random.Random) -> Prop:
     p = Prop()
-    W, D, H = 1.9, 1.4, 1.35
+    W, D, H = 1.9, 1.35, 1.35
     # Mud-brick walls on a stone footing, plastered in places, a door and slit vents.
     p.box(-W - 0.04, W + 0.04, 0.0, 0.12, -D - 0.04, D + 0.04, "stone_wall", 1, top=2)
     p.box(-W, W, 0.12, H, -D, D, "daub", 2, top=2)
@@ -130,7 +133,7 @@ def storehouse(rng: random.Random) -> Prop:
         _rod(p, (s * (W + 0.09), 0.0, dz), (s * (W + 0.02), H + 0.3, dz), 0.02, "wood_pale", 2)
     for k in range(rng.randint(2, 4)):
         x = rng.uniform(0.6, W - 0.2) * rng.choice((-1, 1))
-        z = -D - 0.16
+        z = -D - 0.05
         p.cyl_y(x, z, 0.06, 0.0, 0.12, "roof_tile", 2, seg=7, r1=0.1)
         p.cyl_y(x, z, 0.1, 0.12, 0.26, "roof_tile", 2, seg=7, r1=0.04, top=1)
     return p
@@ -188,7 +191,7 @@ def horreum(rng: random.Random) -> Prop:
 
 def tithe_barn(rng: random.Random) -> Prop:
     p = Prop()
-    W, D, H = 9.8, 3.0, 1.9
+    W, D, H = 9.8, 3.0, 1.6
     roof = rng.choice(("roof_tile", "thatch", "stone_wall"))
     # Long walls of coursed stone with buttresses between narrow slit windows.
     p.box(-W, W, 0.0, H, -D, D, "stone_wall", 2, top=2)
@@ -204,20 +207,20 @@ def tithe_barn(rng: random.Random) -> Prop:
             if abs(xm) > 1.6:
                 p.box(xm - 0.05, xm + 0.05, 0.7, 1.4, -D - 0.01, -D + 0.01, "timber_dark", 0)
     # The steep main roof and its gable ends.
-    RH = 2.6
+    RH = 2.3
     gable_roof(p, -W - 0.2, W + 0.2, D + 0.35, H, RH, roof, 2, thick=0.1)
     for x in (-W, W):
         gable_end(p, x, D, H, RH * D / (D + 0.35), "stone_wall", 2, t=0.1)
     # The cart porch: a projecting gabled bay on the long front with tall double doors.
-    PW, PD, PH = 1.5, 0.95, 2.5
+    PW, PD, PH = 1.5, 0.95, 2.3
     p.box(-PW, PW, 0.0, PH, -D - PD, -D + 0.1, "stone_wall", 2, top=2)
-    p.box(-1.05, 1.05, 0.0, 2.25, -D - PD - 0.03, -D - PD + 0.05, "timber_dark", 0)
-    p.box(-0.02, 0.02, 0.0, 2.25, -D - PD - 0.05, -D - PD + 0.05, "plank", 1)
-    p.prism_z(-D - PD - 0.04, -D - PD + 0.05, [(-1.05, 2.25), (1.05, 2.25), (0.0, 2.5)], "timber_dark", [0])
-    p.prism_z(-D - PD - 0.25, -D + 0.6, [(-PW - 0.2, PH), (PW + 0.2, PH), (0.0, PH + 1.5)], roof, [3])
-    p.prism_z(-D - PD - 0.25, -D + 0.6, [(-PW - 0.2, PH - 0.08), (PW + 0.2, PH - 0.08), (PW + 0.2, PH),
+    p.box(-1.05, 1.05, 0.0, 2.05, -D - PD - 0.03, -D - PD + 0.05, "timber_dark", 0)
+    p.box(-0.02, 0.02, 0.0, 2.05, -D - PD - 0.05, -D - PD + 0.05, "plank", 1)
+    p.prism_z(-D - PD - 0.04, -D - PD + 0.05, [(-1.05, 2.05), (1.05, 2.05), (0.0, 2.28)], "timber_dark", [0])
+    p.prism_z(-D - PD - 0.05, -D + 0.6, [(-PW - 0.2, PH), (PW + 0.2, PH), (0.0, PH + 1.4)], roof, [3])
+    p.prism_z(-D - PD - 0.05, -D + 0.6, [(-PW - 0.2, PH - 0.08), (PW + 0.2, PH - 0.08), (PW + 0.2, PH),
                                          (-PW - 0.2, PH)], roof, [1])
-    p.prism_z(-D - PD, -D - PD + 0.1, [(-PW, PH), (PW, PH), (0.0, PH + 1.3)], "stone_wall", [3])
+    p.prism_z(-D - PD, -D - PD + 0.1, [(-PW, PH), (PW, PH), (0.0, PH + 1.2)], "stone_wall", [3])
     # A small door at the back gable end.
     p.box(W - 0.01, W + 0.02, 0.0, 1.0, -0.3, 0.3, "timber_dark", 0)
     return p
@@ -273,7 +276,7 @@ def warehouse(rng: random.Random) -> Prop:
                                      (zc - 0.3, H + 1.3)], "granite", [1, 1, 2, 2])
     p.box(-W + 0.4, W - 0.4, H + 1.3, H + 1.36, zc - 0.3, zc + 0.3, "glass", 2, top=3)
     for x in (-W + 1.5, W - 3.0):
-        p.box(x - 0.2, x + 0.2, H, H + 1.9, zc + 0.8, zc + 1.2, "roof_tile", 1)
+        p.box(x - 0.2, x + 0.2, H, H + 1.5, zc + 0.8, zc + 1.2, "roof_tile", 1)
     return p
 
 
@@ -328,7 +331,7 @@ def distribution_centre(rng: random.Random) -> Prop:
 
 def automated_depot(rng: random.Random) -> Prop:
     p = Prop()
-    W, H = 9.85, 4.2
+    W, H = 9.85, 3.4
     zf, zk = -3.9, 5.85
     # A tall sealed high-bay: white panels on a dark plinth, a lit band near the top, rounded top edges.
     p.box(-W, W, 0.0, 0.3, zf, zk, "iron", 0, top=1)
@@ -341,24 +344,24 @@ def automated_depot(rng: random.Random) -> Prop:
         x = -W + 0.05 + k * (2 * W - 0.1) / 10
         p.box(x - 0.02, x + 0.02, 0.3, H - 0.7, zf + 0.03, zf + 0.05, "limestone", 3)
     # The drone port: a dark square opening framed in light, high on the front.
-    p.box(-1.6, 1.6, 2.0, 3.2, zf + 0.02, zf + 0.06, "iron", 0)
-    for x0, x1, y0, y1 in ((-1.7, 1.7, 1.92, 2.0), (-1.7, 1.7, 3.2, 3.28), (-1.7, -1.6, 2.0, 3.2), (1.6, 1.7, 2.0, 3.2)):
+    p.box(-1.6, 1.6, 1.7, 2.6, zf + 0.02, zf + 0.06, "iron", 0)
+    for x0, x1, y0, y1 in ((-1.7, 1.7, 1.62, 1.7), (-1.7, 1.7, 2.6, 2.68), (-1.7, -1.6, 1.7, 2.6), (1.6, 1.7, 1.7, 2.6)):
         p.box(x0, x1, y0, y1, zf + 0.01, zf + 0.06, "blueprint", 4)
-    p.box(-1.2, 1.2, 1.95, 2.0, zf - 0.8, zf + 0.05, "plaster", 3, top=4)
+    p.box(-1.2, 1.2, 1.65, 1.7, zf - 0.8, zf + 0.05, "plaster", 3, top=4)
     # A drone or two waiting on the landing shelf.
     for k in range(rng.randint(1, 2)):
         x = rng.uniform(-0.8, 0.8)
-        p.box(x - 0.16, x + 0.16, 2.0, 2.08, zf - 0.5, zf - 0.2, "plaster", 4)
+        p.box(x - 0.16, x + 0.16, 1.7, 1.78, zf - 0.5, zf - 0.2, "plaster", 4)
         for dx in (-0.16, 0.16):
             for dz in (-0.5, -0.2):
-                p.cyl_y(x + dx, zf + dz, 0.07, 2.08, 2.1, "iron", 1, seg=6)
+                p.cyl_y(x + dx, zf + dz, 0.07, 1.78, 1.8, "iron", 1, seg=6)
     # The conveyor portal at ground level, off to one side, a belt running out to a loading pad.
     xc = rng.choice((-1, 1)) * (W - 3.0)
     p.box(xc - 0.8, xc + 0.8, 0.3, 1.2, zf + 0.02, zf + 0.06, "iron", 0)
     p.box(xc - 0.9, xc + 0.9, 1.2, 1.28, zf + 0.01, zf + 0.06, "blueprint", 4)
-    p.box(xc - 0.5, xc + 0.5, 0.0, 0.5, zf - 1.6, zf + 0.02, "ore_steel", 2, top=0)
-    p.box(xc - 0.45, xc + 0.45, 0.5, 0.52, zf - 1.6, zf + 0.02, "iron", 0)
-    p.box(xc - 0.8, xc + 0.8, 0.0, 0.03, zf - 2.6, zf - 1.6, "blueprint", 3)
+    p.box(xc - 0.5, xc + 0.5, 0.0, 0.5, zf - 1.4, zf + 0.02, "ore_steel", 2, top=0)
+    p.box(xc - 0.45, xc + 0.45, 0.5, 0.52, zf - 1.4, zf + 0.02, "iron", 0)
+    p.box(xc - 0.8, xc + 0.8, 0.0, 0.03, zf - 2.05, zf - 1.4, "blueprint", 3)
     for k in range(rng.randint(1, 3)):
         z = zf - 0.3 - k * 0.45
         p.box(xc - 0.25, xc + 0.25, 0.52, 0.8, z - 0.18, z + 0.18, "plaster", 3)
@@ -389,12 +392,12 @@ def storage_frame(width: float, depth: float, height: float, wall: str, post: st
                 p.box(x - 0.06, x + 0.06, 0.1, h, z - 0.06, z + 0.06, post, 1)
         for x0, x1, z0, z1 in ((-w, w, -d, -d + 0.1), (-w, w, d - 0.1, d), (-w, -w + 0.1, -d, d), (w - 0.1, w, -d, d)):
             p.box(x0, x1, 0.1, 0.1 + h * 0.35, z0, z1, wall, 2, top=3)
-        for x in (-w - 0.15, w + 0.15):
-            for z in (-d - 0.15, d + 0.15):
+        for x in (-w + 0.12, w - 0.12):
+            for z in (-d + 0.12, d - 0.12):
                 p.cyl_y(x, z, 0.03, 0.0, h + 0.4, "wood_pale", 2, seg=5)
         x = rng.uniform(-w + 0.5, w - 0.5)
         for k in range(3):
-            p.box(x - 0.35 + k * 0.05, x + 0.35 - k * 0.05, 0.1 + k * 0.1, 0.2 + k * 0.1, -d - 0.6, -d - 0.25, wall, 2)
+            p.box(x - 0.35 + k * 0.05, x + 0.35 - k * 0.05, 0.1 + k * 0.1, 0.2 + k * 0.1, -d + 0.2, -d + 0.5, wall, 2)
         return p
 
     return make
@@ -411,16 +414,16 @@ FAMILIES = {
     "Frame_Granary": storage_frame(1.9, 1.9, 1.9, "plank", "timber_dark"),
     "Frame_Storehouse": storage_frame(3.8, 2.8, 1.5, "daub", "bark"),
     "Frame_Horreum": storage_frame(11.8, 5.8, 2.9, "plaster", "timber_dark"),
-    "Frame_TitheBarn": storage_frame(19.6, 6.8, 4.5, "stone_wall", "timber_dark"),
+    "Frame_TitheBarn": storage_frame(19.6, 6.8, 4.0, "stone_wall", "timber_dark"),
     "Frame_Warehouse": storage_frame(23.6, 9.6, 3.7, "roof_tile", "iron"),
     "Frame_DistributionCentre": storage_frame(27.7, 11.7, 3.0, "limestone", "ore_steel"),
-    "Frame_AutomatedDepot": storage_frame(19.7, 11.7, 4.6, "plaster", "ore_steel"),
+    "Frame_AutomatedDepot": storage_frame(19.7, 11.7, 3.8, "plaster", "ore_steel"),
     "Blueprint_Granary": blueprint_outline(1.9, 1.9, 1.9),
     "Blueprint_Storehouse": blueprint_outline(3.8, 2.8, 1.5),
     "Blueprint_Horreum": blueprint_outline(11.8, 5.8, 2.9),
-    "Blueprint_TitheBarn": blueprint_outline(19.6, 7.8, 4.5),
+    "Blueprint_TitheBarn": blueprint_outline(19.6, 7.8, 4.0),
     "Blueprint_Warehouse": blueprint_outline(23.6, 9.6, 3.7),
     "Blueprint_DistributionCentre": blueprint_outline(27.7, 11.7, 3.0),
-    "Blueprint_AutomatedDepot": blueprint_outline(19.7, 11.7, 4.6),
+    "Blueprint_AutomatedDepot": blueprint_outline(19.7, 11.7, 3.8),
 }
 
