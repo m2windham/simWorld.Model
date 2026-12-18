@@ -103,7 +103,10 @@ def main(argv: list[str]) -> int:
         for vi, letter in enumerate(VARIANTS):
             name = f"{family}_{letter}"
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            built = make(random.Random(spec["seed"] * 1000 + fi * 10 + vi))
+            rng = random.Random(spec["seed"] * 1000 + fi * 10 + vi)
+            # A family whose variants are different pieces (a fence's end, straight, corner and tee) takes the
+            # variant's index too; every other family's variants are the same piece from another seed.
+            built = make(rng, vi) if getattr(make, "per_variant", False) else make(rng)
             ground(built)
             obj = mesh_object(name, built, palette)
             ucx = collision(name, obj)
