@@ -1,0 +1,11 @@
+# The funeral pyre (a look for the Bronze Age and one for the Classical) and leftovers (swm/prop_build.py,
+# recipes/pyre.py). Budgets are the Host's default 1200, visual plus collision.
+recipe = "pyre"
+seed = 1222
+
+[families]
+FuneralPyre = 1200
+FuneralPyre_Classical = 1200
+Frame_FuneralPyre = 1200
+Blueprint_FuneralPyre = 1200
+Leftovers = 1200
