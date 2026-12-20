@@ -35,7 +35,7 @@ Blender is `H:\tools\Blender\blender.exe` (5.2 LTS; override with `BLENDER_PATH`
 
 ## The Host contract (do not break)
 
-- File `<defName>_a..d.fbx`, exactly 4 variants; the Host picks a variant by thing id.
+- File `<defName>_a..d.fbx`, exactly 4 variants; the Host picks a variant by thing id. A family that joins its neighbours (fences, channels, conduits: `FenceLinks` in the Host) is the exception: its variants are the pieces of a run, chosen by the neighbours, and channels and conduits add a fifth, `_e`, the crossing (`recipes/linked_runs.py`).
 - `defName` must be a `ThingDef` in `SimWorld.Core` or nothing draws it (`Host/tools/check_defnames.py`).
 - One grid cell = 1 unit; origin at footprint centre, mesh resting on z = 0; Sandstone_a is 1×1×1.
 - Each file: visual mesh `<Name>` with material `M_<Name>_PBR`, plus a collision child `UCX_<Name>_01` (convex) or `UBX_<Name>_01` (box, modular archetypes); the Host strips renderers from any `UCX_/UBX_/USP_/UCP_` child.

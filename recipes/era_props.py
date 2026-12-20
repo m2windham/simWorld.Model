@@ -3069,9 +3069,8 @@ def ied_incendiary_smart(rng: random.Random) -> Prop:
 # ElectricSmelter (shipped: the Industrial pot) -> an arc furnace with three electrodes on a mast and its
 # transformer (Information), a crucible of metal held by a ring of coils (Exotic).
 # WoodFiredGenerator (shipped: the Industrial boiler) -> a containerised chip-fired gen-set (Information), a
-# white turbine pod (Exotic). PowerConduit (shipped: the Industrial wire cross) -> a cable-tray cross with a
-# junction box (Information), lit strips meeting at a hub (Exotic). Every conduit look keeps its arms to the
-# cell edges so neighbouring cells join.
+# white turbine pod (Exotic). PowerConduit's looks moved to recipes/linked_runs.py, as pieces that join their
+# neighbours.
 
 
 def _glow(p, x0, x1, y0, y1, z0, z1):
@@ -3370,43 +3369,7 @@ def gen_exotic(rng: random.Random) -> Prop:
     return p
 
 
-def conduit_information(rng: random.Random) -> Prop:
-    p = Prop()
-    # A ground-level cable tray cross: galvanised ladder trays running to each edge of the cell, grey
-    # sheathed cables laid in them, and a junction box at the crossing.
-    for axis in ("x", "z"):
-        for s in (-1, 1):
-            if axis == "x":
-                p.box(0.08 * s if s > 0 else -0.5, 0.5 if s > 0 else -0.08, 0.0, 0.04, -0.07, -0.06, "ore_silver", 3)
-                p.box(0.08 * s if s > 0 else -0.5, 0.5 if s > 0 else -0.08, 0.0, 0.04, 0.06, 0.07, "ore_silver", 3)
-                p.box(0.08 * s if s > 0 else -0.5, 0.5 if s > 0 else -0.08, 0.02, 0.045, -0.05, 0.05, "ore_steel", 2)
-                for k in range(3):
-                    x = s * (0.16 + k * 0.12)
-                    p.box(x - 0.01, x + 0.01, 0.0, 0.012, -0.06, 0.06, "ore_silver", 2)
-            else:
-                z0, z1 = (0.08, 0.5) if s > 0 else (-0.5, -0.08)
-                p.box(-0.07, -0.06, 0.0, 0.04, z0, z1, "ore_silver", 3)
-                p.box(0.06, 0.07, 0.0, 0.04, z0, z1, "ore_silver", 3)
-                p.box(-0.05, 0.05, 0.02, 0.045, z0, z1, "ore_steel", 2)
-    p.box(-0.1, 0.1, 0.0, 0.12, -0.1, 0.1, "plaster", 3, top=4)
-    p.box(-0.03, 0.03, 0.12, 0.125, -0.03, 0.03, "berry", 4)
-    return p
-
-
-def conduit_exotic(rng: random.Random) -> Prop:
-    p = Prop()
-    # Power lines of the coming age: low white channels set flush with the ground, a lit seam down each one,
-    # meeting at a round hub with a lit ring.
-    for x0, x1, z0, z1 in ((-0.5, -0.06, -0.04, 0.04), (0.06, 0.5, -0.04, 0.04), (-0.04, 0.04, -0.5, -0.06), (-0.04, 0.04, 0.06, 0.5)):
-        p.box(x0, x1, 0.0, 0.025, z0, z1, "plaster", 4)
-        if x1 - x0 > z1 - z0:
-            p.box(x0, x1, 0.025, 0.03, -0.012, 0.012, "blueprint", 4)
-        else:
-            p.box(-0.012, 0.012, 0.025, 0.03, z0, z1, "blueprint", 4)
-    p.cyl_y(0.0, 0.0, 0.1, 0.0, 0.05, "plaster", 4, seg=12)
-    p.cyl_y(0.0, 0.0, 0.07, 0.05, 0.06, "blueprint", 4, seg=12)
-    return p
-
+# PowerConduit's looks are pieces that join their neighbours: recipes/linked_runs.py.
 
 
 # ---------------------------------------------------------------- batch 8: the iron stove and the irrigation channel
@@ -3418,13 +3381,8 @@ def conduit_exotic(rng: random.Random) -> Prop:
 # and a stainless twin-wall flue. Exotic: a soapstone mass heater, stone courses with a glowing slot, a
 # pellet hopper and a thin flue. Each is kept apart from the Campfire looks of the same ages (the pot-belly
 # stove, the black steel box, the white heat column) by its shape and colour.
-# IrrigationChannel (Agrarian): one cell of ditch with water. A channel has no direction in the core (it is
-# spawned unturned and joins any neighbour), so every look is square: water over the whole cell, low lips on
-# the four edges and the age shown at the corners: spoil banks and reeds (farming), mud-brick piers (Bronze,
-# after Mesopotamian canals), dressed stone (Classical), stakes and wattle hurdles (Medieval), engineering
-# brick with a coping (Industrial), precast concrete with a gauge post on some cells (Information), white
-# nodes with lit strips (Exotic). The ground sits at y = 0, so the water is a thin sheet and the banks stand
-# up from it, as a ditch's spoil does.
+# IrrigationChannel (Agrarian): its looks are pieces that join their neighbours (recipes/linked_runs.py); the
+# cut being dug and its blueprint stay here.
 
 
 def ironstove_industrial(rng: random.Random) -> Prop:
@@ -3529,120 +3487,8 @@ def ironstove_frame(rng: random.Random) -> Prop:
     return p
 
 
-# -- irrigation channel
-#
-# A channel has no direction in the core (it is spawned unturned and joins any neighbour), so every look is
-# square: water over the whole cell and the age shown by what stands at its four corners. A run of cells is
-# one unbroken band of water with its banks marked at every cell, and a bend or a fork joins up the same way.
-
-
-def _channel_water(p, shade=3):
-    p.box(-0.5, 0.5, 0.0, 0.016, -0.5, 0.5, "glass", shade, top=shade + 1)
-
-
-_CORNERS = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-
-
-def _corner_l(p, sx, sz, arm, w, y0, y1, swatch, shade, top=None):
-    """An L of two short walls hugging a cell corner, one arm along each edge."""
-    x, z = sx * 0.5, sz * 0.5
-    p.box(min(x, x - sx * arm), max(x, x - sx * arm), y0, y1, min(z, z - sz * w), max(z, z - sz * w), swatch, shade, top=top)
-    p.box(min(x, x - sx * w), max(x, x - sx * w), y0, y1, min(z - sz * w, z - sz * arm), max(z - sz * w, z - sz * arm), swatch, shade, top=top)
-
-
-def _corner_box(p, sx, sz, size, y0, y1, swatch, shade, top=None):
-    x0, x1 = sorted((sx * 0.5, sx * (0.5 - size)))
-    z0, z1 = sorted((sz * 0.5, sz * (0.5 - size)))
-    p.box(x0, x1, y0, y1, z0, z1, swatch, shade, top=top)
-
-
-def _reeds(p, rng, x, z, n=5):
-    for _ in range(n):
-        rx, rz = x + _jitter(rng, 0.05), z + _jitter(rng, 0.05)
-        p.box(rx - 0.008, rx + 0.008, 0.02, 0.2 + rng.uniform(0.0, 0.1), rz - 0.008, rz + 0.008, rng.choice(["leaf", "leaf_dry"]), 2)
-
-
-def channel_farming(rng: random.Random) -> Prop:
-    p = Prop()
-    # An earth ditch: the dug spoil heaped and grassed at the corners, reeds standing in the water at two.
-    _channel_water(p, 2)
-    for sx, sz in _CORNERS:
-        p.rock(rng, sx * 0.43, 0.0, sz * 0.43, 0.16, 0.07, 0.16, "soil", 2)
-        p.rock(rng, sx * 0.45, 0.05, sz * 0.45, 0.1, 0.03, 0.1, "moss", 2)
-    for sx, sz in rng.sample(_CORNERS, 2):
-        _reeds(p, rng, sx * 0.32, sz * 0.32)
-    return p
-
-
-def channel_bronze(rng: random.Random) -> Prop:
-    p = Prop()
-    # A canal faced with mud brick: two brick courses at each corner, a tied bundle of reeds at one.
-    _channel_water(p)
-    for sx, sz in _CORNERS:
-        _corner_l(p, sx, sz, 0.2, 0.07, 0.0, 0.045, "daub", 1)
-        _corner_l(p, sx, sz, 0.14, 0.07, 0.045, 0.09, "daub", 2, top=3)
-    sx, sz = rng.choice(_CORNERS)
-    p.cyl_y(sx * 0.36, sz * 0.36, 0.03, 0.0, 0.26, "thatch", 2, seg=5, r1=0.022)
-    p.cyl_y(sx * 0.36, sz * 0.36, 0.033, 0.15, 0.17, "wattle", 1, seg=5)
-    return p
-
-
-def channel_classical(rng: random.Random) -> Prop:
-    p = Prop()
-    # Dressed stone: a squared limestone block with a drafted top at each corner.
-    _channel_water(p)
-    for sx, sz in _CORNERS:
-        _corner_box(p, sx, sz, 0.16, 0.0, 0.09, "limestone", 2, top=3)
-        _corner_box(p, sx, sz, 0.13, 0.09, 0.1, "limestone", 3)
-    return p
-
-
-def channel_medieval(rng: random.Random) -> Prop:
-    p = Prop()
-    # A leat held by wattle hurdles round each corner and a driven stake.
-    _channel_water(p)
-    for sx, sz in _CORNERS:
-        _corner_l(p, sx, sz, 0.26, 0.035, 0.0, 0.08, "wattle", 1, top=2)
-        p.cyl_y(sx * 0.45, sz * 0.45, 0.025, 0.0, 0.15 + _jitter(rng, 0.02), "timber_dark", 2, seg=5)
-    return p
-
-
-def channel_industrial(rng: random.Random) -> Prop:
-    p = Prop()
-    # Engineering brick with a blue-grey coping, an iron mooring ring at one corner.
-    _channel_water(p)
-    for sx, sz in _CORNERS:
-        _corner_l(p, sx, sz, 0.24, 0.07, 0.0, 0.07, "roof_tile", 1)
-        _corner_l(p, sx, sz, 0.26, 0.08, 0.07, 0.09, "stone_wall", 2, top=3)
-    sx, sz = rng.choice(_CORNERS)
-    p.cyl_y(sx * 0.46, sz * 0.4, 0.02, 0.09, 0.12, "iron", 0, seg=5)
-    return p
-
-
-def channel_modern(rng: random.Random) -> Prop:
-    p = Prop()
-    # Precast concrete corner units, and on some cells a steel gauge post with red marks.
-    _channel_water(p)
-    for sx, sz in _CORNERS:
-        _corner_l(p, sx, sz, 0.2, 0.06, 0.0, 0.07, "limestone", 3, top=4)
-    if rng.random() < 0.5:
-        sx, sz = rng.choice(_CORNERS)
-        x, z = sx * 0.46, sz * 0.46
-        p.box(x - 0.015, x + 0.015, 0.07, 0.36, z - 0.015, z + 0.015, "ore_silver", 3)
-        for y in (0.14, 0.22, 0.3):
-            p.box(x - 0.02, x + 0.02, y, y + 0.02, z - 0.02, z + 0.02, "berry", 2)
-    return p
-
-
-def channel_exotic(rng: random.Random) -> Prop:
-    p = Prop()
-    # White corner nodes, each ringed with light.
-    _channel_water(p, 4)
-    for sx, sz in _CORNERS:
-        p.cyl_y(sx * 0.44, sz * 0.44, 0.06, 0.0, 0.07, "plaster", 4, seg=8, top=4)
-        p.cyl_y(sx * 0.44, sz * 0.44, 0.065, 0.03, 0.04, "blueprint", 4, seg=8)
-        p.cyl_y(sx * 0.44, sz * 0.44, 0.025, 0.07, 0.075, "blueprint", 4, seg=8)
-    return p
+# -- irrigation channel: the channel's own looks are pieces that join their neighbours (recipes/linked_runs.py);
+# what is left here is the cut being dug.
 
 
 def channel_frame(rng: random.Random) -> Prop:
@@ -3665,13 +3511,6 @@ FAMILIES = {
     "IronStove_Exotic": ironstove_exotic,
     "Frame_IronStove": ironstove_frame,
     "Blueprint_IronStove": blueprint_outline(0.92, 0.76, 1.62),
-    "IrrigationChannel": channel_farming,
-    "IrrigationChannel_Bronze": channel_bronze,
-    "IrrigationChannel_Classical": channel_classical,
-    "IrrigationChannel_Medieval": channel_medieval,
-    "IrrigationChannel_Industrial": channel_industrial,
-    "IrrigationChannel_Information": channel_modern,
-    "IrrigationChannel_Exotic": channel_exotic,
     "Frame_IrrigationChannel": channel_frame,
     "Blueprint_IrrigationChannel": blueprint_outline(0.96, 0.96, 0.12),
     "Bed_SticksAndStones": bed_stone_age,
@@ -3817,6 +3656,4 @@ FAMILIES = {
     "ElectricSmelter_Exotic": esmelt_exotic,
     "WoodFiredGenerator_Information": gen_information,
     "WoodFiredGenerator_Exotic": gen_exotic,
-    "PowerConduit_Information": conduit_information,
-    "PowerConduit_Exotic": conduit_exotic,
 }

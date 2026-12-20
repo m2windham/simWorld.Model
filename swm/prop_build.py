@@ -29,6 +29,7 @@ from swm.blender_build import export_fbx  # noqa: E402
 from swm.kit_build import SHADE_COUNT, U, load_palette  # noqa: E402
 
 VARIANTS = "abcd"
+PIECE_LETTERS = "abcdefgh"
 
 
 def ground(built) -> None:
@@ -100,7 +101,10 @@ def main(argv: list[str]) -> int:
         if only and family not in only:
             continue
         make = recipe.FAMILIES[family]
-        for vi, letter in enumerate(VARIANTS):
+        # A family of joining pieces may have more than four (a channel's crossing, `_e`); every other family has
+        # the Host's four variants.
+        letters = PIECE_LETTERS[: getattr(make, "pieces", len(VARIANTS))]
+        for vi, letter in enumerate(letters):
             name = f"{family}_{letter}"
             bpy.ops.wm.read_factory_settings(use_empty=True)
             rng = random.Random(spec["seed"] * 1000 + fi * 10 + vi)
