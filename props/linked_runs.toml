@@ -1,0 +1,17 @@
+# Irrigation channels and power conduits that join their neighbours, a look per age (swm/prop_build.py,
+# recipes/linked_runs.py). Each family's variants are its five pieces: _a end, _b straight, _c corner, _d tee,
+# _e crossing (simWorld.Host FenceLinks). Budgets are the Host's default 1200, visual plus collision.
+recipe = "linked_runs"
+seed = 1307
+
+[families]
+IrrigationChannel = 1200
+IrrigationChannel_Bronze = 1200
+IrrigationChannel_Classical = 1200
+IrrigationChannel_Medieval = 1200
+IrrigationChannel_Industrial = 1200
+IrrigationChannel_Information = 1200
+IrrigationChannel_Exotic = 1200
+PowerConduit = 1200
+PowerConduit_Information = 1200
+PowerConduit_Exotic = 1200
