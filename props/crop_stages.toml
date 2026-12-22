@@ -1,0 +1,17 @@
+# Sown crops while young (swm/prop_build.py, recipes/crop_stages.py): <Crop>_Sprout under a quarter grown and
+# <Crop>_Growing under three fifths, then the crop's own model (simWorld.Host CropStages). Budgets are the Host's
+# Plant_ class, visual plus collision.
+recipe = "crop_stages"
+seed = 1223
+
+[families]
+Plant_Potato_Sprout = 600
+Plant_Potato_Growing = 600
+Plant_Rice_Sprout = 600
+Plant_Rice_Growing = 600
+Plant_Cotton_Sprout = 600
+Plant_Cotton_Growing = 600
+Plant_Berry_Sprout = 600
+Plant_Berry_Growing = 600
+Plant_Healroot_Sprout = 600
+Plant_Healroot_Growing = 600
