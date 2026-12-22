@@ -1,0 +1,12 @@
+# Wild undergrowth by the ground it grows on (swm/prop_build.py, recipes/undergrowth.py): WildPlant on ordinary
+# soil, and WildPlant_<Ground> on rich soil, sand, gravel and marsh (simWorld.Host GroundLooks). Each family's
+# variants are four kinds of growth for that ground. Budgets are the Host's WildPlant class, visual plus collision.
+recipe = "undergrowth"
+seed = 1222
+
+[families]
+WildPlant = 600
+WildPlant_Rich = 600
+WildPlant_Sand = 600
+WildPlant_Gravel = 600
+WildPlant_Marsh = 600
