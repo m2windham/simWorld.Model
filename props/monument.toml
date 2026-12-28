@@ -1,0 +1,13 @@
+# The town's great work and its stages, 5 x 5 cells (swm/prop_build.py, recipes/monument.py). Proposed budget
+# class `Monument` 3000, visual plus collision: the storage buildings' measured 3000 (tools/measure_triangles.py in
+# the Host), which a building that stands alone in town, one per game, can carry. The Host's measure_triangles.py
+# has no `Monument` prefix yet and counts these under its default (1200, proposed: a note, not a failure) until
+# one is added.
+recipe = "monument"
+seed = 1228
+
+[families]
+MonumentSite = 3000
+MonumentFoundations = 3000
+MonumentWalls = 3000
+Monument = 3000
