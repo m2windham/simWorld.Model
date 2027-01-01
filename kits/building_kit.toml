@@ -1,0 +1,46 @@
+# The building kit: pieces the Host lays over the public buildings and denser homes it draws the way it
+# draws houses (walls, then a procedural roof), so a smithy, a mill, a market hall or a temple reads as
+# itself. Built by swm/kit_build.py; delivered to the Host's Assets/Resources/Kits/Building/, not
+# Resources/Models: a kit piece is not a defName. Frames: recipes/kit_building.py's docstring.
+recipe = "kit_building"
+seed = 4300
+# Combined triangle cap per piece (no collision child: the Host never collides with kit pieces).
+max_triangles = 600
+pieces = [
+  "Kit_Bldg_ForgeStack_Stone",
+  "Kit_Bldg_ForgeStack_Brick",
+  "Kit_Bldg_ForgeFront",
+  "Kit_Bldg_SignAnvil",
+  "Kit_Bldg_WorksStack",
+  "Kit_Bldg_LoadingDoor",
+  "Kit_Bldg_ShopFront",
+  "Kit_Bldg_SignBoard",
+  "Kit_Bldg_WaterWheel",
+  "Kit_Bldg_MillSails",
+  "Kit_Bldg_Porch",
+  "Kit_Bldg_SignHealer",
+  "Kit_Bldg_ArcadeBay",
+  "Kit_Bldg_StallAwning",
+  "Kit_Bldg_HeavyDoor",
+  "Kit_Bldg_BarredWindow",
+  "Kit_Bldg_ColumnFront",
+  "Kit_Bldg_Pediment",
+  "Kit_Bldg_BellCote",
+  "Kit_Bldg_TallWindow",
+  "Kit_Bldg_SignBook",
+  "Kit_Bldg_Steps",
+  "Kit_Bldg_ClockTower",
+  "Kit_Bldg_Finial",
+  "Kit_Bldg_Tower_Stone",
+  "Kit_Bldg_Spire",
+  "Kit_Bldg_PartyWallCap",
+  "Kit_Bldg_StoreyBand",
+  "Kit_Bldg_StairDoor",
+]
+
+# Stacks and towers are whole structures, not dressing: a higher cap for them alone.
+[max_triangles_for]
+Kit_Bldg_WorksStack = 1000
+Kit_Bldg_ClockTower = 1000
+Kit_Bldg_Tower_Stone = 1000
+Kit_Bldg_Spire = 1000

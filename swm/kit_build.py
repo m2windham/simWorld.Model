@@ -5,7 +5,8 @@
 
 A house kit piece is not a defName family (see recipes/kit_house.py): no variants, no collision
 child, no origin grounding, because the Host places it in its own kit frame. Writes <out>/<Piece>.fbx
-and <out>/kit.report.json (triangles per piece), and fails when a piece is over the kit's cap.
+and <out>/kit.report.json (triangles per piece), and fails when a piece is over the kit's cap
+(`max_triangles`, or the piece's entry in an optional `[max_triangles_for]` table).
 
 A kit with an `[attach]` table (kits/outfit_kit.toml) is a set of worn shells instead: each piece is
 authored in a body's model space, moved so its lowest point is at y = 0 and its x/z origin is the
@@ -121,6 +122,7 @@ def main(argv: list[str]) -> int:
     palette = load_palette()
     out_dir.mkdir(parents=True, exist_ok=True)
     report, over = {}, []
+    caps = kit.get("max_triangles_for", {})
     for i, name in enumerate(kit["pieces"]):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         attach = kit.get("attach")
@@ -129,13 +131,14 @@ def main(argv: list[str]) -> int:
             write_sidecar(out_dir, name, attach, offset)
         tris = triangles(obj)
         report[name] = tris
-        if tris > kit["max_triangles"]:
-            over.append(name)
+        cap = caps.get(name, kit["max_triangles"])
+        if tris > cap:
+            over.append(f"{name} ({tris} > {cap})")
         export_fbx([obj], out_dir / f"{name}.fbx")
         print(f"{name}: {tris} triangles")
     (out_dir / "kit.report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     if over:
-        print(f"over the {kit['max_triangles']}-triangle cap: {', '.join(over)}")
+        print(f"over the triangle cap: {', '.join(over)}")
         return 1
     return 0
 
